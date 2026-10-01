@@ -1,8 +1,8 @@
 # - Building -------------------------------------------------------------------
-FROM node:22-alpine AS NodeBuilder
+FROM mongodb/mongodb-community-server:9.0-ubi8-slim
 # ------------------------------------------------------------------------------
 LABEL authors="omartine@irisa.fr,lmaurin@irisa.fr,benjamin.de-zordo@irisa.fr"
-LABEL version="2.7.11"
+LABEL version="2.8.0"
 LABEL description="RUDI producer node - https://github.com/rudi-platform/rudi-node-container"
 
 # derived from BuildKit's TARGETPLATFORM

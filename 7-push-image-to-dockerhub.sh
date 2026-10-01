@@ -12,7 +12,7 @@ enable_script_logging
 
 TIME_START=$(now_ms_int)
 
-test -r ./node-version && source ./node-version
+test -r ./rudinode-version && source ./rudinode-version
 VERSION="${VERSION:-"unset"}"
 
 # Write your own configuration in 'container-conf.sh' file
