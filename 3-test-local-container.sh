@@ -69,10 +69,11 @@ podman run --rm -it \
     -e NODE_PUBLIC_URL=$NODE_PUBLIC_URL \
     -e TAG=${VERSION:-dev} \
     -e VERSION=${VERSION} \
-    -e CATALOG_DB_NAME="rudi_catalog" \
+    -e CATALOG_DB_NAME="rudi_catalog_nihil" \
     -e LOG_DIR="/data/logs" \
     -e SU=$SU \
     ${db_flag} \
-    --pull=never \
-    "${RUDINODE_IMG}"
+    "${REGISTRY}/rudinode:stage"
+    # --pull=never \
+    # "${RUDINODE_IMG}"
     # $REGISTRY/$LATEST
