@@ -4,11 +4,10 @@
   "workspaces": [
     "rudi-catalog",
     "rudi-manager",
-    "rudi-storage",
-    "rudi-jwtauth"
+    "rudi-storage"
   ],
   "scripts": {
-    "install:all": "npm ci --workspaces --include-workspace-root",
+    "install:all": "npm ci --verbose --workspaces --include-workspace-root",
     "update:all": "npx npm-check-updates -u -t minor --reject mongoose --reject mongodb && npm install",
     "run:all": "npm -ws run",
     "exec:all": "npm -ws exec --",
