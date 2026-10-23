@@ -2,7 +2,13 @@
 # From global configuration
 ROOT_DIR=$(dirname $(readlink -f $0))
 source ${ROOT_DIR}/env-rudi.sh
-test -r ./version && source ./version
+# VERSION comes from ./version, copied into the image from ./rudinode-version at
+# build time. A runtime -e VERSION still wins; guard against a missing file so
+# `set -o nounset` never aborts.
+if [ -z "${VERSION:-}" ] && [ -r "${ROOT_DIR}/version" ]; then
+    source "${ROOT_DIR}/version"
+fi
+VERSION="${VERSION:-unknown}"
 
 #
 # URL
@@ -15,7 +21,7 @@ MANAGER_PUBKEY_DIR=${MANAGER_PUBKEY_DIR:-""}
 MANAGER_CONF="${MANAGER_CONF:-${INI_DIR}/rudi-manager-conf.ini}"
 
 # Tag for the container, usually the RUDI node version
-TAG=${TAG:-RUDI-node-$VERSION}
+TAG=${TAG:-RUDI-node-${VERSION}}
 
 #
 # DB configuration

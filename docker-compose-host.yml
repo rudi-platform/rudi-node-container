@@ -6,6 +6,8 @@ services:
       context: .
       dockerfile: Dockerfile.build
       network: host
+      args:
+        VERSION: "${VERSION:-dev}" # Baked into the image from ./rudinode-version
     container_name: rudi_db
     restart: no
     ports:
