@@ -12,6 +12,7 @@ enable_script_logging
 
 # log_in_file rudi-node-git
 TIME_START=$(now_ms_int)
+BRANCH="${BRANCH:-release}"
 
 # Loading the local conf file
 LOCAL_CONF=${LOCAL_CONF:-".git-conf-aqmo.sh"}
@@ -48,8 +49,8 @@ for module in catalog storage manager; do
         cd "${module_dir}" || exit
         old_head=$(git rev-parse HEAD)
         git fetch origin
-        git checkout release
-        git reset --hard origin/release
+        git checkout "$BRANCH"
+        git reset --hard "origin/$BRANCH"
         new_head=$(git rev-parse HEAD)
         if [ "$old_head" != "$new_head" ]; then
             changed=$(git diff --name-only "$old_head" "$new_head" 2>/dev/null || true)
@@ -62,7 +63,7 @@ for module in catalog storage manager; do
         mod_git=$(eval echo \$git_src_$module)
         mod_repo="${REPO}/${mod_git}"
         echo mod_repo=$mod_repo
-        git clone -b release --single-branch "${mod_repo}" "${module_dir}"
+        git clone -b "$BRANCH" --single-branch "${mod_repo}" "${module_dir}"
         cd ${module_dir}
         package_json_changed=true
     fi

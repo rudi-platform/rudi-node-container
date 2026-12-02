@@ -32,9 +32,12 @@ You can alternatively replace or even alias every `podman`command with `docker` 
 
 If you want to run the container locally, and need the data to persist between each run, you will have to run it in a folder where a 'data' subfolder will be created.
 
+NOTE: for Linux system, you may need to grant the user that runs the container the privileges to write in this folder!
+
 ```sh
 # This is where the container will run. A `data` folder will be created for the container data to be remanent even if you stopped the container
 INSTALL_DIR="$HOME/rudinode"
+
 
 # This is the way the RUDI node Docker image would be named on this computer
 LOCAL_IMG_NAME="rudinode-local"
