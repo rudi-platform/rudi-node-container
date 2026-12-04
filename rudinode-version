@@ -1,2 +1,2 @@
 #!/bin/sh
-export VERSION=2.8.2
+export VERSION=2.9

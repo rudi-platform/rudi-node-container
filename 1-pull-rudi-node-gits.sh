@@ -12,7 +12,8 @@ enable_script_logging
 
 # log_in_file rudi-node-git
 TIME_START=$(now_ms_int)
-BRANCH="${BRANCH:-release}"
+# Target branch for every module. Override with: BRANCH=release ./1-pull-rudi-node-gits.sh
+BRANCH="${BRANCH:-mongo9}"
 
 # Loading the local conf file
 LOCAL_CONF=${LOCAL_CONF:-".git-conf-aqmo.sh"}
@@ -48,8 +49,11 @@ for module in catalog storage manager; do
         log_msg Pulling git repo: rudi-${module}
         cd "${module_dir}" || exit
         old_head=$(git rev-parse HEAD)
-        git fetch origin
-        git checkout "$BRANCH"
+        # Explicit refspec: existing clones are single-branch (cloned with
+        # --single-branch on the old default), so a plain `git fetch origin`
+        # does not create origin/$BRANCH.
+        git fetch origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+        git checkout -B "$BRANCH" "origin/$BRANCH"
         git reset --hard "origin/$BRANCH"
         new_head=$(git rev-parse HEAD)
         if [ "$old_head" != "$new_head" ]; then
@@ -63,7 +67,8 @@ for module in catalog storage manager; do
         mod_git=$(eval echo \$git_src_$module)
         mod_repo="${REPO}/${mod_git}"
         echo mod_repo=$mod_repo
-        git clone -b "$BRANCH" --single-branch "${mod_repo}" "${module_dir}"
+        # No --single-branch: keeps all remote branches fetchable if BRANCH changes later.
+        git clone -b "$BRANCH" "${mod_repo}" "${module_dir}"
         cd ${module_dir}
         package_json_changed=true
     fi

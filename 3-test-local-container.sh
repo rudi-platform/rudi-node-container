@@ -47,10 +47,13 @@ mkdir -p "$INSTALL_DIR/data" && cd "$INSTALL_DIR"
 
 NODE_PUBLIC_URL="http://localhost"
 
-EXT_MONGODB_URL="mongodb://host.containers.internal:27017"
+# EXT_MONGODB_URL=${EXT_MONGODB_URL:-"mongodb://host.containers.internal:27017"}
 
+# With an external DB, disable the in-container mongod: it cannot start on podman
+# VM kernels 6.19-7.0.13 (SERVER-121912), so db_run would stall 60s then fail.
 db_flag=""
-[ -z ${EXT_MONGODB_URL+x} ] || db_flag="-e MONGODB=${EXT_MONGODB_URL}"
+publish_db="--publish 27017:27017"
+[ -z ${EXT_MONGODB_URL+x} ] || { db_flag="-e MONGODB=${EXT_MONGODB_URL} -e ENABLE_DB=false"; publish_db=""; }
 # log_msg "DB flag:" $db_flag
 
 RUDINODE_IMG="${IMG_NAME}:${VERSION}-linux-arm64"
@@ -59,7 +62,6 @@ pwd
 podman run --rm -it \
     --name "$CNTNR_NAME" \
     --volume ./data:/data \
-    --publish 27017:27017 \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \
@@ -67,6 +69,7 @@ podman run --rm -it \
     -e STORAGE_PREFIX=$STORAGE_PREFIX \
     -e MANAGER_PREFIX=$MANAGER_PREFIX \
     -e NODE_PUBLIC_URL=$NODE_PUBLIC_URL \
+    -e CATALOG_MIGRATION_ACTIVE=true \
     -e TAG=${VERSION:-dev} \
     -e VERSION=${VERSION} \
     -e CATALOG_DB_NAME="rudi_catalog" \

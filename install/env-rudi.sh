@@ -82,7 +82,8 @@ assert_key() {
     chown $user:$group ${kfile}
     chmod 400 ${kfile}
     chmod 440 ${kfile}.pub
-    cp -p ${kfile}.pub ${PUBKEY_DIR}/
+    # -f: the destination is chmod 440, so cp must unlink it before rewriting
+    cp -p -f ${kfile}.pub ${PUBKEY_DIR}/
 }
 
 dirCheck() {
