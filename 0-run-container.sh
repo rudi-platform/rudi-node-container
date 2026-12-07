@@ -39,7 +39,9 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can optionally set a path for the files that will need to be stored
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudi-node"}"
-mkdir -p "$INSTALL_DIR/data" && cd "$INSTALL_DIR"
+# The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
+# needs those mount points to already exist inside the bind-mounted data dir.
+mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
 
 # The following variable is the hashed super user credentials that corresponds to the following (without quotes)
 #     usr: 'rudinode admin'

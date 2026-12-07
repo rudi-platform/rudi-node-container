@@ -48,7 +48,6 @@ CATALOG_PUBLIC_URL=${CATALOG_PUBLIC_URL:-${NODE_PUBLIC_URL}:${CATALOG_PORT}}
 STORAGE_PUBLIC_URL=${STORAGE_PUBLIC_URL:-${NODE_PUBLIC_URL}:${STORAGE_PORT}}
 MANAGER_PUBLIC_URL=${MANAGER_PUBLIC_URL:-${NODE_PUBLIC_URL}:${MANAGER_PORT}}
 
-
 #
 # Main Directories
 APP_DIR=${APP_DIR:-/app/rudi-node}
@@ -78,7 +77,7 @@ assert_key() {
     local kfile=${SAFE_DIR}/${keyname}
     test -d ${SAFE_DIR} || mkdir -p ${SAFE_DIR}
     test -d ${SAFE_DIR} || error "Could not find ${SAFE_DIR}"
-    test -e ${kfile}    || ssh-keygen -t ed25519 -C "$keyname" -q -N '' -f "${kfile}" || error "Could not generate key $keyname"
+    test -e ${kfile} || ssh-keygen -t ed25519 -C "$keyname" -q -N '' -f "${kfile}" || error "Could not generate key $keyname"
     chown $user:$group ${kfile}
     chmod 400 ${kfile}
     chmod 440 ${kfile}.pub
@@ -95,29 +94,29 @@ dirCheck() {
 rudi_check() {
     local user=${1:-rudiadm}
     local group=${2:-rudi}
-    test -d ${APP_DIR}              || error "Could not find ${APP_DIR}"
-    dirCheck ${INI_DIR}             || error "Could not access or create ${INI_DIR}"
-    dirCheck ${SAFE_DIR}            || error "Could not access or create ${SAFE_DIR}"
-    dirCheck ${LOG_DIR}             || error "Could not access or create ${LOG_DIR}"
-    dirCheck ${MEDIA_DIR}           || error "Could not access or create ${MEDIA_DIR}"
-    dirCheck ${DB_DIR}              || error "Could not access or create ${DB_DIR}"
-    dirCheck ${PUBKEY_DIR}          || error "Could not access or create ${PUBKEY_DIR}"
-    dirCheck ${BACKUP_DIR}          || error "Could not access or create ${BACKUP_DIR}"
+    test -d ${APP_DIR} || error "Could not find ${APP_DIR}"
+    dirCheck ${INI_DIR} || error "Could not access or create ${INI_DIR}"
+    dirCheck ${SAFE_DIR} || error "Could not access or create ${SAFE_DIR}"
+    dirCheck ${LOG_DIR} || error "Could not access or create ${LOG_DIR}"
+    dirCheck ${MEDIA_DIR} || error "Could not access or create ${MEDIA_DIR}"
+    dirCheck ${DB_DIR} || error "Could not access or create ${DB_DIR}"
+    dirCheck ${PUBKEY_DIR} || error "Could not access or create ${PUBKEY_DIR}"
+    dirCheck ${BACKUP_DIR} || error "Could not access or create ${BACKUP_DIR}"
 
     chown $user:$group ${INI_DIR} ${SAFE_DIR} ${LOG_DIR} ${DB_DIR} ${BACKUP_DIR}
-    chmod 770          ${INI_DIR} ${SAFE_DIR} ${LOG_DIR} ${DB_DIR} ${BACKUP_DIR}
+    chmod 770 ${INI_DIR} ${SAFE_DIR} ${LOG_DIR} ${DB_DIR} ${BACKUP_DIR}
 
     mkdir -p ${LOG_ROTATE_CONF}.d || error "Could not create ${LOG_ROTATE_CONF}.d"
 
     local log_rotate_default=${INI_DIR}/log_rotate_default.conf
-    [ -r ${log_rotate_default} ] && cat ${log_rotate_default}      >${LOG_ROTATE_CONF}.conf
-    printf "# Include config files\ninclude ${LOG_ROTATE_CONF}.d\n" >>${LOG_ROTATE_CONF}.conf  || error "Could not initialize logrotate"
+    [ -r ${log_rotate_default} ] && cat ${log_rotate_default} >${LOG_ROTATE_CONF}.conf
+    printf "# Include config files\ninclude ${LOG_ROTATE_CONF}.d\n" >>${LOG_ROTATE_CONF}.conf || error "Could not initialize logrotate"
 }
 
 rudi_run() {
     (
         sleep 60
-                 watch -t -n 60 \
+        watch -t -n 60 \
             "/usr/sbin/logrotate --state ${SAFE_DIR}/logrotate.state ${LOG_ROTATE_CONF}.conf" \
             >>${LOG_DIR}/crontab.log || error "Could not launch cron"
     ) &
@@ -138,5 +137,5 @@ preprocess() {
     [ -r ${file}.am ] || return
     sed $(_preprocess_keys) \
         <${file}.am \
-        >${file}  || error "Could not preprocess: ${file}"
+        >${file} || error "Could not preprocess: ${file}"
 }

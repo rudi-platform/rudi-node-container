@@ -51,7 +51,8 @@ z_*
 **/wip
 
 # Dev
+.venv
 .vscode
 pyproject.toml
 data
-.venv
+home_data

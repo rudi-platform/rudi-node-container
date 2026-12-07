@@ -40,7 +40,9 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudinode"}"
-mkdir -p "$INSTALL_DIR/data" && cd "$INSTALL_DIR"
+# The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
+# needs those mount points to already exist inside the bind-mounted data dir.
+mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
 
 [ -z ${CATALOG_PREFIX+x} ] && CATALOG_PREFIX="catalog"
 [ -z ${STORAGE_PREFIX+x} ] && STORAGE_PREFIX="storage"

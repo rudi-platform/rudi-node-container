@@ -82,6 +82,9 @@ podman images
 
 # B. Running the image
 #    To run the container with a remanent volume, only `/data` folder should be mounted as a volume.
+#    That folder must contain `db/` and `configdb/` subdirectories: the image inherits
+#    `VOLUME /data/db /data/configdb` from its base, and the runtime will not create the
+#    mount points inside the bind mount (and may not have the rights to).
 
 # Give the running container a name of your choice
 CNTNR_NAME="rudinode"
@@ -91,7 +94,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own.
 INSTALL_DIR="$HOME/rudinode"
-mkdir -p "$INSTALL_DIR/data" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
 
 # The following variable is the hashed super user credentials that corresponds to
 #     usr: 'rudinode admin'

@@ -39,7 +39,16 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudinode"}"
-mkdir -p "$INSTALL_DIR/data" && cd "$INSTALL_DIR"
+# The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
+# needs those mount points to already exist inside the bind-mounted data dir.
+mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
+
+# Here you can specify the name of the catalog DB
+CATALOG_DB_NAME="${CATALOG_DB_NAME:-rudi_catalog}"
+CATALOG_MIGRATION_ACTIVE=${CATALOG_MIGRATION_ACTIVE:-false}
+
+db_dump_flag=""
+[ -z ${DB_DUMP_PATH+x} ] || { db_dump_flag="-e DB_DUMP_PATH=${DB_DUMP_PATH}"; }
 
 [ -z ${CATALOG_PREFIX+x} ] && CATALOG_PREFIX="catalog"
 [ -z ${STORAGE_PREFIX+x} ] && STORAGE_PREFIX="storage"
@@ -53,7 +62,10 @@ NODE_PUBLIC_URL="http://localhost"
 # VM kernels 6.19-7.0.13 (SERVER-121912), so db_run would stall 60s then fail.
 db_flag=""
 publish_db="--publish 27017:27017"
-[ -z ${EXT_MONGODB_URL+x} ] || { db_flag="-e MONGODB=${EXT_MONGODB_URL} -e ENABLE_DB=false"; publish_db=""; }
+[ -z ${EXT_MONGODB_URL+x} ] || {
+    db_flag="-e MONGODB=${EXT_MONGODB_URL} -e ENABLE_DB=false"
+    publish_db=""
+}
 # log_msg "DB flag:" $db_flag
 
 RUDINODE_IMG="${IMG_NAME}:${VERSION}-linux-arm64"
@@ -61,7 +73,9 @@ log_msg "Launching the RUDI node ${RUDINODE_IMG}"
 pwd
 podman run --rm -it \
     --name "$CNTNR_NAME" \
-    --volume ./data:/data \
+    --volume "$INSTALL_DIR/data:/data" \
+    --volume "$INSTALL_DIR/data/db:/data/db" \
+    --volume "$INSTALL_DIR/data/configdb:/data/configdb" \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \
@@ -69,13 +83,14 @@ podman run --rm -it \
     -e STORAGE_PREFIX=$STORAGE_PREFIX \
     -e MANAGER_PREFIX=$MANAGER_PREFIX \
     -e NODE_PUBLIC_URL=$NODE_PUBLIC_URL \
-    -e CATALOG_MIGRATION_ACTIVE=true \
+    -e CATALOG_MIGRATION_ACTIVE=$CATALOG_MIGRATION_ACTIVE \
     -e TAG=${VERSION:-dev} \
     -e VERSION=${VERSION} \
-    -e CATALOG_DB_NAME="rudi_catalog" \
+    ${db_dump_flag} \
+    -e CATALOG_DB_NAME=$CATALOG_DB_NAME \
     -e LOG_DIR="/data/logs" \
     -e SU=$SU \
-    ${db_flag} \
     --pull=never \
     "${RUDINODE_IMG}"
-    # $REGISTRY/$LATEST
+# $REGISTRY/$LATEST
+# ${db_flag} \

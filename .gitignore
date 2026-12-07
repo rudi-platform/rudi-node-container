@@ -28,6 +28,7 @@ tests/doc
 **/*.zip
 **/*.gz
 data
+home_data
 
 # XLSX
 **/*.xls*
