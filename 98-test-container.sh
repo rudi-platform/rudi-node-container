@@ -40,9 +40,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudinode"}"
-# The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
-# needs those mount points to already exist inside the bind-mounted data dir.
-mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/backups" "$INSTALL_DIR/data/db/sqlite" && cd "$INSTALL_DIR"
 
 [ -z ${CATALOG_PREFIX+x} ] && CATALOG_PREFIX="catalog"
 [ -z ${STORAGE_PREFIX+x} ] && STORAGE_PREFIX="storage"
@@ -51,19 +49,22 @@ mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR
 NODE_PUBLIC_URL="http://localhost"
 
 EXT_MONGODB_URL="mongodb://host.containers.internal:27017"
-
-# With an external DB, disable the in-container mongod: it cannot start on podman
-# VM kernels 6.19-7.0.13 (SERVER-121912), so db_run would stall 60s then fail.
+# External DB: set MONGODB and ENABLE_DB=false; do NOT mount mongo data dirs (use either external DB or in-container mongo, not both).
 db_flag=""
-[ -z ${EXT_MONGODB_URL+x} ] || db_flag="-e MONGODB=${EXT_MONGODB_URL} -e ENABLE_DB=false"
-# log_msg "DB flag"
-# log_var db_flag
+mongo_vols="--volume ./data/db/mongo/09:/data/db --volume ./data/db/mongo/09/configdb:/data/configdb"
+if [ -n "${EXT_MONGODB_URL+x}" ]; then
+    db_flag="-e MONGODB=${EXT_MONGODB_URL} -e ENABLE_DB=false"
+    mongo_vols=""
+else
+    mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb"
+fi
 
 log_msg "Launching the RUDI node"
 
 podman run --rm -it \
     --name "$CNTNR_NAME" \
     --volume ./data:/data \
+    $mongo_vols \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \

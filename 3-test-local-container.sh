@@ -41,7 +41,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudinode"}"
 # The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
 # needs those mount points to already exist inside the bind-mounted data dir.
-mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb" "$INSTALL_DIR/data/db/sqlite" "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
 
 # Here you can specify the name of the catalog DB
 CATALOG_DB_NAME="${CATALOG_DB_NAME:-rudi_catalog}"
@@ -74,8 +74,8 @@ pwd
 podman run --rm -it \
     --name "$CNTNR_NAME" \
     --volume "$INSTALL_DIR/data:/data" \
-    --volume "$INSTALL_DIR/data/db:/data/db" \
-    --volume "$INSTALL_DIR/data/configdb:/data/configdb" \
+    --volume "$INSTALL_DIR/data/db/mongo/09:/data/db" \
+    --volume "$INSTALL_DIR/data/db/mongo/09/configdb:/data/configdb" \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \

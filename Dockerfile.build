@@ -176,15 +176,14 @@ COPY --from=NodeBuilder "$WK_DIR" "$WK_DIR"
 
 WORKDIR "$WK_DIR"
 RUN echo "$WK_DIR"
-# The base image declares VOLUME /data/db /data/configdb: runtimes mount volumes
-# there (even under a ./data:/data bind mount), and production runs as a user that
-# cannot create those mount points at start. Create them in the image.
-RUN mkdir -p -m 0770      /data /data/db /data/configdb /app/config/ini && \
+# The base image declares VOLUME /data/db /data/configdb: runtimes may mount volumes there.
+# Create base dirs; migration/startup expects layout under /data/db/mongo/09, /data/db/sqlite, /data/backups.
+RUN mkdir -p -m 0770      /data /data/db /data/db/mongo/09/configdb /data/db/sqlite /data/backups /app/config/ini && \
     chown -R rudiadm:rudi /data /app/config
 
 COPY --chown=root:rudi    --chmod=440 ./ini /app/config/ini
 COPY                      --chmod=444 ./install/.profile /etc/profile.d/10-rudi.sh
-COPY --chown=root:rudi    --chmod=550 ./install/oci-alpine-startup.sh ./install/env-*  ./
+COPY --chown=root:rudi    --chmod=550 ./install/oci-alpine-startup.sh ./install/migrate-data-layout.sh ./install/env-*  ./
 
 USER rudiadm
 

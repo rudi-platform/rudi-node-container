@@ -32,6 +32,14 @@ ${ENABLE_CATALOG} && . ${ROOT_DIR}/env-catalog.sh
 ${ENABLE_STORAGE} && . ${ROOT_DIR}/env-storage.sh
 ${ENABLE_MANAGER} && . ${ROOT_DIR}/env-manager.sh
 
+# Data/layout migration (before checks/runs)
+if [ -f "${ROOT_DIR}/migrate-data-layout.sh" ]; then
+    . "${ROOT_DIR}/migrate-data-layout.sh" || error "Data layout migration failed"
+    # Re-source DB env if DB enabled so DB_DATA_DIR/MANAGER_DB_* changes take effect
+    ${ENABLE_DB} && . ${ROOT_DIR}/env-db.sh
+    ${ENABLE_MANAGER} && . ${ROOT_DIR}/env-manager.sh
+fi
+
 # Chek installations
 rudi_check
 ${ENABLE_DB}      && db_check

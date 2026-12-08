@@ -81,10 +81,9 @@ podman tag "$REGISTRY_IMG" "$LOCAL_IMG_NAME" && podman rmi "$REGISTRY_IMG"
 podman images
 
 # B. Running the image
-#    To run the container with a remanent volume, only `/data` folder should be mounted as a volume.
-#    That folder must contain `db/` and `configdb/` subdirectories: the image inherits
-#    `VOLUME /data/db /data/configdb` from its base, and the runtime will not create the
-#    mount points inside the bind mount (and may not have the rights to).
+#    Mount `/data` (remanent). Recommended: create `data/db/mongo/09`, `data/db/mongo/09/configdb`, `data/db/sqlite`, `data/backups`.
+#    Startup may run data/layout migration when enabled; see `doc/2026.12.08 - migration Node 26 + Mongo 9 + DB layout.md`.
+#    For in-container Mongo use the extra mounts shown below; for external Mongo use `ENABLE_DB=false` + `MONGODB` and do not mount mongo data dirs.
 
 # Give the running container a name of your choice
 CNTNR_NAME="rudinode"
@@ -94,7 +93,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own.
 INSTALL_DIR="$HOME/rudinode"
-mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb" "$INSTALL_DIR/data/db/sqlite" "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
 
 # The following variable is the hashed super user credentials that corresponds to
 #     usr: 'rudinode admin'
@@ -108,16 +107,18 @@ SU="cnVkaW5vZGUgYWRtaW46R3dvRDFiTmt5N1F1ZjNrbG1NZVk3NUhnVFdtUDZsZFpzU0ZJLWJDY1NM
 podman run --rm                           \
     --name "$CNTNR_NAME"                  \
     --volume "${INSTALL_DIR}/data":/data  \
+    --volume "${INSTALL_DIR}/data/db/mongo/09:/data/db" \
+    --volume "${INSTALL_DIR}/data/db/mongo/09/configdb:/data/configdb" \
     --publish 3030:3030                   \
     --publish 3031:3031                   \
     --publish 3032:3032                   \
     -e SU=$SU                             \
+    -e RUDI_MIGRATION_AUTO=true           \
     "$LOCAL_IMG_NAME"
 
 ```
 
-This is where the `./0-run-conainer.sh` script stops.
-Now let's see more commands.
+This is where the `./0-run-conainer.sh` script stops. For migration details (flags, layout, backups), see `doc/2026.12.08 - migration Node 26 + Mongo 9 + DB layout.md`. Now let's see more commands.
 
 ## 1C. Test the running container
 
@@ -170,45 +171,17 @@ Next time you want to run the container in the background (without seeing the lo
 podman run --rm -d                                \
           --name "${CNTNR_NAME:-rudinode}"        \
           --volume "$INSTALL_DIR/data":/data      \
+          --volume "$INSTALL_DIR/data/db/mongo/09:/data/db" \
+          --volume "$INSTALL_DIR/data/db/mongo/09/configdb:/data/configdb" \
           --publish 3030:3030 --publish 3031:3031 \
           --publish 3032:3032                     \
+          -e RUDI_MIGRATION_AUTO=true            \
           ${LOCAL_IMG_NAME:-"rudinode-local"}
 ```
 
-Or with the logs (= without the "detach" `-d` option)
+Or without `-d` to see logs. For debugging inside the container, add the same `--volume` mounts and env as needed.
 
-```sh
-podman run --rm                                   \
-          --name "${CNTNR_NAME:-rudinode}"        \
-          --volume "$INSTALL_DIR/data":/data      \
-          --publish 3030:3030 --publish 3031:3031 \
-          --publish 3032:3032                     \
-          ${LOCAL_IMG_NAME:-"rudinode-local"}
-```
-
-You can alternatively run the container and access the inside through a terminal launched within:
-
-```sh
-# You may have to stop the running container first
-podman stop $CNTNR_NAME
-
-# Run it with the terminal opened
-podman run -it --rm                           \
-          --name "${CNTNR_NAME:-rudinode}"    \
-          --volume "$INSTALL_DIR/data":/data  \
-          --publish 3030:3030                 \
-          --publish 3031:3031                 \
-          --publish 3032:3032                 \
-          --user root                         \
-          ${LOCAL_IMG_NAME:-"rudinode-local"} \
-          '/bin/sh' -l
-
-# Once in the container, you may run any shell command:
-ls -laH
-
-# To leave and close the container:
-exit
-```
+Note: migration (legacy 4.0 Mongo files in `data/db` root → archived to `data/backups/db_archive_mongo4_*.tar.gz`, Mongo moved to `data/db/mongo/09`, SQLite moved to `data/db/sqlite` if allowed) runs at startup when enabled. If changes are required and auto is off, the container exits; **do not** recover by running an old Mongo 4.0 image/config. Set `CONTACT_SUPPORT` if you want a custom support contact in messages.
 
 ## 1G. Custom SuperUser
 

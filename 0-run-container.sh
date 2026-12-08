@@ -41,7 +41,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudi-node"}"
 # The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
 # needs those mount points to already exist inside the bind-mounted data dir.
-mkdir -p "$INSTALL_DIR/data/db" "$INSTALL_DIR/data/configdb" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb" "$INSTALL_DIR/data/db/sqlite" "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
 
 # The following variable is the hashed super user credentials that corresponds to the following (without quotes)
 #     usr: 'rudinode admin'
