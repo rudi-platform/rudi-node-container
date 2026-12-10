@@ -17,10 +17,7 @@ services:
       - 3032:3032
     volumes:
       - ./data:/data:rw
-      # In-container Mongo (default): mount these. For external Mongo set ENABLE_DB=false and MONGODB,
-      # and remove these two mongo volume mounts.
-      - ./data/db/mongo/09:/data/db:rw
-      - ./data/db/mongo/09/configdb:/data/configdb:rw
+      # In-container Mongo: use CATALOG_DB_DIR=/data/db/mongo/09 (migration manages DB_DIR layout). Do not overlay /data/db.
     environment:
       NODE_PUBLIC_URL: "${NODE_PUBLIC_URL:-http://localhost}" # Parameterized URL
       ENABLE_DB: "true"

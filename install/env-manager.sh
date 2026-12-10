@@ -9,7 +9,7 @@ TAG=${TAG:-RUDI-node-$VERSION}
 #
 # URL
 MANAGER_PUBLIC_URL=${MANAGER_PUBLIC_URL:-${NODE_PUBLIC_URL}:${MANAGER_PORT}}
-APP_MANAGER_DIR=${APP_MANAGER_DIR:-${APP_DIR}/rudi-manager}
+MANAGER_APP_DIR=${MANAGER_APP_DIR:-${APP_DIR}/rudi-manager}
 MANAGER_PUBKEY_DIR=${MANAGER_PUBKEY_DIR:-""}
 
 #
@@ -21,7 +21,14 @@ MANAGER_CONF="${MANAGER_CONF:-${INI_DIR}/rudi-manager-conf.ini}"
 #
 # DB configuration
 DB_PREFIX=${DB_PREFIX:-default_}
-MANAGER_DB_DIR=${MANAGER_DB_DIR:-${DB_DIR}}
+if [ -z "${MANAGER_DB_EXPLICIT+x}" ]; then
+    if [ -n "${MANAGER_DB_DIR+x}" ] || [ -n "${MANAGER_DB_PATH+x}" ]; then
+        MANAGER_DB_EXPLICIT=true
+    else
+        MANAGER_DB_EXPLICIT=false
+    fi
+fi
+MANAGER_DB_DIR=${MANAGER_DB_DIR:-${DB_DIR}/sqlite}
 MANAGER_DB_PATH=${MANAGER_DB_PATH:-${MANAGER_DB_DIR}/rudi_manager.db}
 MANAGER_DUMP_DIR=${MANAGER_DUMP_DIR:-${MEDIA_DIR}/zone_db}
 MANAGER_DUMP_PATH=${MANAGER_DUMP_PATH:-${MANAGER_DUMP_DIR}/${DB_PREFIX}rudi_manager.db}
@@ -30,12 +37,17 @@ log_msg Init RUDI Manager variables
 
 manager_check() {
     test -z "${MANAGER_GIT_REV:-}" && error "manager git rev not set"
-    test -d ${APP_MANAGER_DIR}  || error "Could not find ${APP_MANAGER_DIR}"
+    test -d ${MANAGER_APP_DIR}  || error "Could not find ${MANAGER_APP_DIR}"
 
     preprocess ${MANAGER_CONF}
     test -r ${MANAGER_CONF}     || error "Could not find ${MANAGER_CONF}"
 
-    test -d $(dirname ${MANAGER_DB_PATH})  || error "Could not find ${MANAGER_DB_PATH} directory"
+    mkdir -p "${MANAGER_DB_DIR}" || error "Could not create ${MANAGER_DB_DIR}"
+    test -d "${MANAGER_DB_DIR}" -a -w "${MANAGER_DB_DIR}" || error "Could not access/write ${MANAGER_DB_DIR}"
+    # Ensure writable by container user when running as rudiadm
+    chown rudiadm:rudi "${MANAGER_DB_DIR}" 2>/dev/null || true
+    chmod 770 "${MANAGER_DB_DIR}" 2>/dev/null || true
+
     assert_key store_mngr rudiadm rudi
     assert_key catalog_mngr rudiadm rudi
 
@@ -65,7 +77,7 @@ manager_run() {
 
     # Starting RUDI node Manager backend (node_env!="development" => serves the built front-end)
     log_msg "Launching RUDI node module: Manager"
-    cd "${APP_MANAGER_DIR}" || error "Manager application directory not found"
+    cd "${MANAGER_APP_DIR}" || error "Manager application directory not found"
 
     touch ${MANAGER_DUMP_PATH}
     node run-rudinode-manager.js \
@@ -75,5 +87,5 @@ manager_run() {
         --hash "$MANAGER_GIT_REV" \
         --url "$MANAGER_PUBLIC_URL" \
         --conf "$MANAGER_CONF" \
-        --db "$MANAGER_DB_PATH" || error "Could not launch app in ${APP_MANAGER_DIR}"
+        --db "$MANAGER_DB_PATH" || error "Could not launch app in ${MANAGER_APP_DIR}"
 }

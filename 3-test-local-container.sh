@@ -5,10 +5,10 @@
 # ==================================================================================================
 
 test -r ./install/.bashrc && . ./install/.bashrc
+TIME_START=$(now_ms_int)
+
 enable_script_logging
 podman-context build
-
-TIME_START=$(now_ms_int)
 
 test -r ./rudinode-version && source ./rudinode-version
 VERSION="${VERSION:-"unset"}"
@@ -39,16 +39,16 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudinode"}"
-# The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
-# needs those mount points to already exist inside the bind-mounted data dir.
-mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb" "$INSTALL_DIR/data/db/sqlite" "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
+# Ensure base dirs under the bind (migration will populate mongo/09 + sqlite)
+mkdir -p "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
 
 # Here you can specify the name of the catalog DB
 CATALOG_DB_NAME="${CATALOG_DB_NAME:-rudi_catalog}"
-CATALOG_MIGRATION_ACTIVE=${CATALOG_MIGRATION_ACTIVE:-false}
+CATALOG_MIGRATION_ACTIVE=${CATALOG_MIGRATION_ACTIVE:-true}
+RUDI_MIGRATION_AUTO=${RUDI_MIGRATION_AUTO:-true}
 
 db_dump_flag=""
-[ -z ${DB_DUMP_PATH+x} ] || { db_dump_flag="-e DB_DUMP_PATH=${DB_DUMP_PATH}"; }
+[ -z ${CATALOG_DB_DUMP_PATH+x} ] || { db_dump_flag="-e CATALOG_DB_DUMP_PATH=${CATALOG_DB_DUMP_PATH}"; }
 
 [ -z ${CATALOG_PREFIX+x} ] && CATALOG_PREFIX="catalog"
 [ -z ${STORAGE_PREFIX+x} ] && STORAGE_PREFIX="storage"
@@ -56,26 +56,24 @@ db_dump_flag=""
 
 NODE_PUBLIC_URL="http://localhost"
 
-# EXT_MONGODB_URL=${EXT_MONGODB_URL:-"mongodb://host.containers.internal:27017"}
+# EXT_CATALOG_DB_URL=${EXT_CATALOG_DB_URL:-"mongodb://host.containers.internal:27017"}
 
 # With an external DB, disable the in-container mongod: it cannot start on podman
 # VM kernels 6.19-7.0.13 (SERVER-121912), so db_run would stall 60s then fail.
 db_flag=""
 publish_db="--publish 27017:27017"
-[ -z ${EXT_MONGODB_URL+x} ] || {
-    db_flag="-e MONGODB=${EXT_MONGODB_URL} -e ENABLE_DB=false"
+[ -z ${EXT_CATALOG_DB_URL+x} ] || {
+    db_flag="-e RUDI_CATALOG_DB_URI=${EXT_CATALOG_DB_URL} -e ENABLE_DB=false"
     publish_db=""
 }
 # log_msg "DB flag:" $db_flag
 
 RUDINODE_IMG="${IMG_NAME}:${VERSION}-linux-arm64"
-log_msg "Launching the RUDI node ${RUDINODE_IMG}"
+log_msg "Launching the RUDI node ${RUDINODE_IMG} in dir ${INSTALL_DIR}"
 pwd
 podman run --rm -it \
     --name "$CNTNR_NAME" \
     --volume "$INSTALL_DIR/data:/data" \
-    --volume "$INSTALL_DIR/data/db/mongo/09:/data/db" \
-    --volume "$INSTALL_DIR/data/db/mongo/09/configdb:/data/configdb" \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \
@@ -83,12 +81,13 @@ podman run --rm -it \
     -e STORAGE_PREFIX=$STORAGE_PREFIX \
     -e MANAGER_PREFIX=$MANAGER_PREFIX \
     -e NODE_PUBLIC_URL=$NODE_PUBLIC_URL \
+    -e RUDI_MIGRATION_AUTO=$RUDI_MIGRATION_AUTO \
     -e CATALOG_MIGRATION_ACTIVE=$CATALOG_MIGRATION_ACTIVE \
-    -e TAG=${VERSION:-dev} \
-    -e VERSION=${VERSION} \
+    -e "TAG=${VERSION:-dev}" \
+    -e "VERSION=${VERSION}" \
     ${db_dump_flag} \
     -e CATALOG_DB_NAME=$CATALOG_DB_NAME \
-    -e LOG_DIR="/data/logs" \
+    -e LOG_DIR=/data/logs \
     -e SU=$SU \
     --pull=never \
     "${RUDINODE_IMG}"

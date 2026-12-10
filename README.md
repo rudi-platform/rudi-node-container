@@ -81,9 +81,9 @@ podman tag "$REGISTRY_IMG" "$LOCAL_IMG_NAME" && podman rmi "$REGISTRY_IMG"
 podman images
 
 # B. Running the image
-#    Mount `/data` (remanent). Recommended: create `data/db/mongo/09`, `data/db/mongo/09/configdb`, `data/db/sqlite`, `data/backups`.
+#    Mount `/data` (remanent). Recommended: create `data/configdb`, `data/db/sqlite`, `data/backups` (migration also creates `data/db/mongo/09` as needed).
 #    Startup may run data/layout migration when enabled; see `doc/2026.12.08 - migration Node 26 + Mongo 9 + DB layout.md`.
-#    For in-container Mongo use the extra mounts shown below; for external Mongo use `ENABLE_DB=false` + `MONGODB` and do not mount mongo data dirs.
+#    For in-container Mongo use the extra mounts shown below; for external Mongo use `ENABLE_DB=false` + `RUDI_CATALOG_DB_URI` and do not mount mongo data dirs.
 
 # Give the running container a name of your choice
 CNTNR_NAME="rudinode"
@@ -93,7 +93,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own.
 INSTALL_DIR="$HOME/rudinode"
-mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb" "$INSTALL_DIR/data/db/sqlite" "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
 
 # The following variable is the hashed super user credentials that corresponds to
 #     usr: 'rudinode admin'
@@ -106,9 +106,7 @@ SU="cnVkaW5vZGUgYWRtaW46R3dvRDFiTmt5N1F1ZjNrbG1NZVk3NUhnVFdtUDZsZFpzU0ZJLWJDY1NM
 
 podman run --rm                           \
     --name "$CNTNR_NAME"                  \
-    --volume "${INSTALL_DIR}/data":/data  \
-    --volume "${INSTALL_DIR}/data/db/mongo/09:/data/db" \
-    --volume "${INSTALL_DIR}/data/db/mongo/09/configdb:/data/configdb" \
+    --volume "${INSTALL_DIR}/data:/data"  \
     --publish 3030:3030                   \
     --publish 3031:3031                   \
     --publish 3032:3032                   \
@@ -170,9 +168,7 @@ Next time you want to run the container in the background (without seeing the lo
 ```sh
 podman run --rm -d                                \
           --name "${CNTNR_NAME:-rudinode}"        \
-          --volume "$INSTALL_DIR/data":/data      \
-          --volume "$INSTALL_DIR/data/db/mongo/09:/data/db" \
-          --volume "$INSTALL_DIR/data/db/mongo/09/configdb:/data/configdb" \
+          --volume "$INSTALL_DIR/data:/data"      \
           --publish 3030:3030 --publish 3031:3031 \
           --publish 3032:3032                     \
           -e RUDI_MIGRATION_AUTO=true            \

@@ -48,15 +48,13 @@ mkdir -p "$INSTALL_DIR/data/backups" "$INSTALL_DIR/data/db/sqlite" && cd "$INSTA
 
 NODE_PUBLIC_URL="http://localhost"
 
-EXT_MONGODB_URL="mongodb://host.containers.internal:27017"
-# External DB: set MONGODB and ENABLE_DB=false; do NOT mount mongo data dirs (use either external DB or in-container mongo, not both).
+EXT_CATALOG_DB_URL="mongodb://host.containers.internal:27017"
+# External DB: set RUDI_CATALOG_DB_URI and ENABLE_DB=false (no in-container mongo). In-container: use ./data:/data and migration sets CATALOG_DB_DIR=/data/db/mongo/09.
 db_flag=""
-mongo_vols="--volume ./data/db/mongo/09:/data/db --volume ./data/db/mongo/09/configdb:/data/configdb"
-if [ -n "${EXT_MONGODB_URL+x}" ]; then
-    db_flag="-e MONGODB=${EXT_MONGODB_URL} -e ENABLE_DB=false"
-    mongo_vols=""
+if [ -n "${EXT_CATALOG_DB_URL+x}" ]; then
+    db_flag="-e RUDI_CATALOG_DB_URI=${EXT_CATALOG_DB_URL} -e ENABLE_DB=false"
 else
-    mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb"
+    mkdir -p "$INSTALL_DIR/data/backups"
 fi
 
 log_msg "Launching the RUDI node"
@@ -64,7 +62,6 @@ log_msg "Launching the RUDI node"
 podman run --rm -it \
     --name "$CNTNR_NAME" \
     --volume ./data:/data \
-    $mongo_vols \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \

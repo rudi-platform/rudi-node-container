@@ -38,16 +38,16 @@ log_msg "Turning on bash's job control"
 set -m
 
 log_msg "DB preparation"
-export MONGO_PORT=27017
+export CATALOG_DB_PORT=27017
 export DUMP_DIR=/data/dump
 
 # Waiting for MongoDB to be ready
 db_wait () {
-    until nc -z localhost "$MONGO_PORT"; do
+    until nc -z localhost "$CATALOG_DB_PORT"; do
         echo waiting for MongoDB to initialize...
         sleep 1
     done
-    log_msg DB is ready and listening on $(nc -z localhost "$MONGO_PORT")
+    log_msg DB is ready and listening on $(nc -z localhost "$CATALOG_DB_PORT")
 }
 
 # Retrieving the last dump in the bound folder /data/dump/
@@ -72,9 +72,9 @@ db_restore () {
 
 # Starting MongoDB in the background
 log_msg "Launching MongoDB"
-export DB_LOG_DIR="/tmp/logs/mongo"
-mkdir -p "$DB_LOG_DIR"
-mongod > "${DB_LOG_DIR}/mongo-$(now_s_str).log" &
+export CATALOG_DB_LOG_DIR="/tmp/logs/mongo"
+mkdir -p "$CATALOG_DB_LOG_DIR"
+mongod > "${CATALOG_DB_LOG_DIR}/mongo-$(now_s_str).log" &
 # db_restore
 
 # Generating the SSH keys

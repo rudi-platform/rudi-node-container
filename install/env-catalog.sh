@@ -5,7 +5,7 @@ source ${ROOT_DIR}/env-rudi.sh
 
 #
 # URL
-APP_CATALOG_DIR=${APP_CATALOG_DIR:-${APP_DIR}/rudi-catalog}
+CATALOG_APP_DIR=${CATALOG_APP_DIR:-${APP_DIR}/rudi-catalog}
 
 #
 # Config files
@@ -18,7 +18,7 @@ CATALOG_PROFILES="${CATALOG_PROFILES:-${SAFE_DIR}/rudi-catalog-profiles.ini}"
 #
 # DB configuration
 CATALOG_DB_NAME=${CATALOG_DB_NAME:-${DB_PREFIX}rudi_catalog}
-CATALOG_DB_URI=${CATALOG_DB_URI:-${MONGODB}/${CATALOG_DB_NAME}}
+CATALOG_DB_URI=${CATALOG_DB_URI:-${RUDI_CATALOG_DB_URI}/${CATALOG_DB_NAME}}
 
 # echo "D CATALOG_DB_URI=$CATALOG_DB_URI"
 
@@ -40,7 +40,7 @@ EOF
 
 catalog_check() {
     test -z "${CATALOG_GIT_REV:-}" && error "catalog git rev not set"
-    test -d ${APP_CATALOG_DIR} || error "Could not find ${APP_CATALOG_DIR}"
+    test -d ${CATALOG_APP_DIR} || error "Could not find ${CATALOG_APP_DIR}"
 
     preprocess ${CATALOG_CONF}
     preprocess ${CATALOG_EXTERNAL_PROFILES}
@@ -60,7 +60,7 @@ catalog_run() {
     # Starting RUDI node Catalog
     log_msg "Launching RUDI node module: Catalog"
     # echo "D Node version=$(node --version)"
-    cd "${APP_CATALOG_DIR}" || error "Catalog application directory not found"
+    cd "${CATALOG_APP_DIR}" || error "Catalog application directory not found"
     # echo "$CATALOG_PROFILES"
     ls -lah "$CATALOG_PROFILES"
 
@@ -73,5 +73,5 @@ catalog_run() {
         --db_uri "$CATALOG_DB_URI"      \
         --profiles "$CATALOG_PROFILES"  \
         --portal_conf "$PORTAL_CONF"    ||
-           error "Could not launch app in ${APP_CATALOG_DIR}"
+           error "Could not launch app in ${CATALOG_APP_DIR}"
 }

@@ -25,20 +25,19 @@ ENABLE_CATALOG=${ENABLE_CATALOG:-true}
 ENABLE_STORAGE=${ENABLE_STORAGE:-true}
 ENABLE_MANAGER=${ENABLE_MANAGER:-true}
 
-# Load configurations
+# Load base (global) config first
 source ${ROOT_DIR}/env-rudi.sh
-${ENABLE_DB}      && . ${ROOT_DIR}/env-db.sh
+
+# Data/layout pre-analysis + migration (run before loading module envs that depend on paths)
+if [ -f "${ROOT_DIR}/migrate-data-layout.sh" ]; then
+    . "${ROOT_DIR}/migrate-data-layout.sh" || error "Data layout migration failed"
+fi
+
+# Load module configurations (after migration may have adjusted CATALOG_DB_DIR/MANAGER_DB_*)
+${ENABLE_DB}      && . ${ROOT_DIR}/env-catalog-db.sh
 ${ENABLE_CATALOG} && . ${ROOT_DIR}/env-catalog.sh
 ${ENABLE_STORAGE} && . ${ROOT_DIR}/env-storage.sh
 ${ENABLE_MANAGER} && . ${ROOT_DIR}/env-manager.sh
-
-# Data/layout migration (before checks/runs)
-if [ -f "${ROOT_DIR}/migrate-data-layout.sh" ]; then
-    . "${ROOT_DIR}/migrate-data-layout.sh" || error "Data layout migration failed"
-    # Re-source DB env if DB enabled so DB_DATA_DIR/MANAGER_DB_* changes take effect
-    ${ENABLE_DB} && . ${ROOT_DIR}/env-db.sh
-    ${ENABLE_MANAGER} && . ${ROOT_DIR}/env-manager.sh
-fi
 
 # Chek installations
 rudi_check

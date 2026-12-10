@@ -41,7 +41,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 INSTALL_DIR="${INSTALL_DIR:-"$HOME/rudi-node"}"
 # The image inherits the base image's VOLUME /data/db /data/configdb: the runtime
 # needs those mount points to already exist inside the bind-mounted data dir.
-mkdir -p "$INSTALL_DIR/data/db/mongo/09/configdb" "$INSTALL_DIR/data/db/sqlite" "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
 
 # The following variable is the hashed super user credentials that corresponds to the following (without quotes)
 #     usr: 'rudinode admin'
@@ -54,16 +54,16 @@ SU="cnVkaW5vZGUgYWRtaW46R3dvRDFiTmt5N1F1ZjNrbG1NZVk3NUhnVFdtUDZsZFpzU0ZJLWJDY1NM
 
 # In case you already have a MongoDB server running and you want to use it, you may give its URL and port to the container.
 # Uncomment the following line if needed
-# EXT_MONGODB_URL="mongodb://host.containers.internal:27017"
+# EXT_CATALOG_DB_URL="mongodb://host.containers.internal:27017"
 
 db_flag=""
-[ -z ${EXT_MONGODB_URL+x} ] || db_flag="-e MONGODB=${EXT_MONGODB_URL}"
+[ -z ${EXT_CATALOG_DB_URL+x} ] || db_flag="-e RUDI_CATALOG_DB_URI=${EXT_CATALOG_DB_URL}"
 
 log_msg "Launching the RUDI node"
 
 podman run --rm \
     --name "$CNTNR_NAME" \
-    --volume "${INSTALL_DIR}/data":/data \
+    --volume "${INSTALL_DIR}/data:/data" \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \

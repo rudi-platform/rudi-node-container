@@ -13,7 +13,7 @@ enable_script_logging
 # log_in_file rudi-node-git
 TIME_START=$(now_ms_int)
 # Target branch for every module. Override with: BRANCH=release ./1-pull-rudi-node-gits.sh
-BRANCH="${BRANCH:-mongo9}"
+BRANCH="${BRANCH:-release}"
 
 # Loading the local conf file
 LOCAL_CONF=${LOCAL_CONF:-".git-conf-aqmo.sh"}
