@@ -2,12 +2,10 @@
 # ==================================================================================================
 # This script launches (in order):
 # - MongoDB
-# - RUDI Catalog (ex-API)
-# - RUDI Storage (ex-Media)
+# - RUDI Catalog
+# - RUDI Storage
 # - RUDI Manager: backend
 # - RUDI Manager: frontend
-#
-# It then performs some tests
 # ==================================================================================================
 set -o nounset
 
@@ -34,17 +32,18 @@ if [ -f "${ROOT_DIR}/migrate-data-layout.sh" ]; then
 fi
 
 # Load module configurations (after migration may have adjusted CATALOG_DB_DIR/MANAGER_DB_*)
-${ENABLE_DB}      && . ${ROOT_DIR}/env-catalog-db.sh
-${ENABLE_CATALOG} && . ${ROOT_DIR}/env-catalog.sh
-${ENABLE_STORAGE} && . ${ROOT_DIR}/env-storage.sh
-${ENABLE_MANAGER} && . ${ROOT_DIR}/env-manager.sh
+${ENABLE_DB}      && log_msg "Launching Mongo env"   && . ${ROOT_DIR}/env-catalog-db.sh
+${ENABLE_CATALOG} && log_msg "Launching Catalog env" && . ${ROOT_DIR}/env-catalog.sh
+${ENABLE_STORAGE} && log_msg "Launching Storage env" && . ${ROOT_DIR}/env-storage.sh
+${ENABLE_MANAGER} && log_msg "Launching Manager env" && . ${ROOT_DIR}/env-manager.sh
 
 # Chek installations
+log_msg "Checking Rudi prerequisites"
 rudi_check
-${ENABLE_DB}      && db_check
-${ENABLE_CATALOG} && catalog_check
-${ENABLE_STORAGE} && storage_check
-${ENABLE_MANAGER} && manager_check
+${ENABLE_DB}      && log_msg "Checking Mongo" && db_check
+${ENABLE_CATALOG} && log_msg "Checking Catalog" && catalog_check
+${ENABLE_STORAGE} && log_msg "Checking Storage" && storage_check
+${ENABLE_MANAGER} && log_msg "Checking Manager" && manager_check
 
 # Run services
 PIDS=""
@@ -85,4 +84,4 @@ for pid in $PIDS; do
 done
 
 #rm -rf /data/*
-#su -l rudiadm /app/rudi-node/oci-alpine-startup.sh &
+#su -l rudiadm /app/rudi-node/startup.sh &

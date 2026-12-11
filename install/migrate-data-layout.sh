@@ -86,13 +86,13 @@ fail_report() {
     echo "Backups/artifacts: ${backups}" >&2
     echo "Important: Do NOT relaunch the old Mongo 4.0 image/config to recover. Use backups and contact support with logs/paths." >&2
     write_state "failed" "failed at ${step}: ${detail}"
-    exit 1
+    return 1
 }
 
 AUTO_MIGRATE=$(resolve_auto_migrate)
 log_msg "RUDI_MIGRATION_AUTO resolved: ${AUTO_MIGRATE} (RUDI_MIGRATION_AUTO='${RUDI_MIGRATION_AUTO:-unset}', CATALOG_MIGRATION_ACTIVE='${CATALOG_MIGRATION_ACTIVE}')"
 
-# Phase 1: pre-analysis
+log_msg "--- Phase 1: pre-analysis"
 ATTEMPTED="phase1(pre-analysis)"
 SUCCEEDED="none"
 
@@ -159,7 +159,7 @@ SUCCEEDED="detection(mongo_needs=${MONGO_NEEDS},sqlite_needs=${SQLITE_NEEDS})"
 if [ "${MONGO_NEEDS}" = "false" ] && [ "${SQLITE_NEEDS}" = "false" ]; then
     log_msg "No data layout changes needed."
     write_state "skipped" "no changes needed"
-    exit 0
+    return 0
 fi
 
 if [ "${AUTO_MIGRATE}" != "true" ]; then
@@ -173,12 +173,12 @@ if [ "${AUTO_MIGRATE}" != "true" ]; then
     exit 1
 fi
 
-# Phase 2: analysis/plan
+log_msg "--- Phase 2: analysis/plan"
 ATTEMPTED="phase1+phase2(plan)"
 SUCCEEDED="detection"
 mkdir -p "${BACKUP_DIR_EFFECTIVE}" "${DB_DIR}/mongo/09" "${DB_DIR}/sqlite" || fail_report "plan" "mkdir failed" "${ATTEMPTED}" "${SUCCEEDED}" "none" "${DB_DIR},${BACKUP_DIR_EFFECTIVE}"
 
-# Phase 3: backup
+log_msg "--- Phase 3: backup"
 ATTEMPTED="phase1+phase2+phase3(backup)"
 BACKUPS_DONE=""
 if [ "${SQLITE_NEEDS}" = "true" ]; then
@@ -199,7 +199,8 @@ if [ "${MONGO_NEEDS}" = "true" ]; then
     SUCCEEDED="${SUCCEEDED};mongo_archive:${MONGO4_ARCHIVE}"
 fi
 
-# Phase 4: migrate
+log_msg "--- Phase 4: migrate"
+
 ATTEMPTED="phase1-4(migrate)"
 if [ "${SQLITE_NEEDS}" = "true" ]; then
     mv "${DB_DIR}/rudi_manager.db" "${DB_DIR}/sqlite/rudi_manager.db" || fail_report "migrate sqlite" "mv failed" "${ATTEMPTED}" "${SUCCEEDED}" "${BACKUPS_DONE}" "${DB_DIR}"
@@ -220,7 +221,7 @@ if [ "${MONGO_NEEDS}" = "true" ]; then
     SUCCEEDED="${SUCCEEDED};mongo_moved_to_${CATALOG_DB_DIR}"
 fi
 
-# Phase 5: conclusion
+log_msg "--- Phase 5: conclusion"
 ATTEMPTED="phase1-5(conclusion)"
 # Remove obsolete/unused configdb folder under mongo/09 if present
 if [ -d "${DB_DIR}/mongo/09/configdb" ]; then
@@ -229,4 +230,4 @@ if [ -d "${DB_DIR}/mongo/09/configdb" ]; then
 fi
 write_state "done" "migrated: mongo_needs=${MONGO_NEEDS}, sqlite_needs=${SQLITE_NEEDS}. backups=${BACKUPS_DONE}"
 log_msg "Data layout migration done. Backups: ${BACKUPS_DONE}"
-exit 0
+return 0

@@ -93,7 +93,7 @@ podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own.
 INSTALL_DIR="$HOME/rudinode"
-mkdir -p "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
+mkdir -p "$INSTALL_DIR/data/configdb" "$INSTALL_DIR/data/db/sqlite" "$INSTALL_DIR/data/backups" && cd "$INSTALL_DIR"
 
 # The following variable is the hashed super user credentials that corresponds to
 #     usr: 'rudinode admin'

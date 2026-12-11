@@ -82,6 +82,7 @@ log_msg "Launching the RUDI node ${RUDINODE_IMG} in dir ${INSTALL_DIR}"
 podman run --rm -it \
     --name "$CNTNR_NAME" \
     --volume "$INSTALL_DIR/data:/data" \
+    --volume "$INSTALL_DIR/data/db:/data/db" \
     --publish 3030:3030 \
     --publish 3031:3031 \
     --publish 3032:3032 \

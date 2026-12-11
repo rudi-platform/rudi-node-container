@@ -35,6 +35,7 @@ storage_run() {
     log_msg "Launching RUDI node module: Storage"
     cd "${STORAGE_APP_DIR}" || error "Storage application directory not found"
     node run-rudinode-storage.js     \
+     --keep_db_open "true"           \
 	 --hash "$STORAGE_GIT_REV"       \
 	 --url  "$STORAGE_PUBLIC_URL"    \
 	 --conf "$STORAGE_CONF"          || error "Could not launch app in ${STORAGE_APP_DIR}"

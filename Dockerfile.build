@@ -183,7 +183,7 @@ RUN mkdir -p -m 0770      /data /data/db /data/db/mongo/09 /data/db/sqlite /data
 
 COPY --chown=root:rudi    --chmod=440 ./ini /app/config/ini
 COPY                      --chmod=444 ./install/.profile /etc/profile.d/10-rudi.sh
-COPY --chown=root:rudi    --chmod=550 ./install/oci-alpine-startup.sh ./install/migrate-data-layout.sh ./install/env-*  ./
+COPY --chown=root:rudi    --chmod=550 ./install/startup.sh ./install/migrate-data-layout.sh ./install/env-*  ./
 
 USER rudiadm
 
@@ -191,4 +191,4 @@ RUN ls -lah
 
 # Reset the base image's mongod entrypoint, otherwise it runs instead of our script.
 ENTRYPOINT []
-CMD ["/app/rudi-node/oci-alpine-startup.sh"]
+CMD ["/app/rudi-node/startup.sh"]

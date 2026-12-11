@@ -19,7 +19,9 @@ if [ -z "${CATALOG_DB_DIR_EXPLICIT+x}" ]; then
 fi
 CATALOG_DB_DIR=${CATALOG_DB_DIR:-${DB_DIR}/mongo/09}
 CATALOG_DB_DUMP_DIR=${CATALOG_DB_DUMP_DIR:-${MEDIA_DIR}/zone_db}
-CATALOG_DB_DUMP_PATH=${CATALOG_DB_DUMP_PATH:-${CATALOG_DB_DUMP_DIR}/db_${DB_PREFIX:-default}.mongo}
+# DB_DUMP_PATH is the legacy name, still accepted as a fallback
+CATALOG_DB_DUMP_PATH=${CATALOG_DB_DUMP_PATH:-${DB_DUMP_PATH:-${CATALOG_DB_DUMP_DIR}/db_${DB_PREFIX:-default}.mongo}}
+
 
 # Restore sentinel (persistent, explicit): persistent marker for “already restored”
 CATALOG_DB_RESTORE_MARKER="${CATALOG_DB_DIR}/.restore_done"
@@ -73,7 +75,6 @@ db_restore()  {
 }
 
 db_check() {
-    log_msg "Checking DB"
     mkdir -p "${CATALOG_DB_DIR}" || error "Could not create '${CATALOG_DB_DIR}'"
     test -d "${CATALOG_DB_DIR}" -a -w "${CATALOG_DB_DIR}" || error "Could not access/write '${CATALOG_DB_DIR}'"
     chown rudiadm:rudi "${CATALOG_DB_DIR}" 2>/dev/null || true
@@ -87,7 +88,9 @@ ${CATALOG_DB_DUMP_PATH} {
     missingok
     nocompress
     firstaction
-        /usr/bin/mongodump --forceTableScan --gzip --archive=${CATALOG_DB_DUMP_PATH} ${RUDI_CATALOG_DB_URI}
+        echo "[$(date -Is)] Catalog DB dump starting: '${CATALOG_DB_DUMP_PATH}'" >&2
+        /usr/bin/mongodump --forceTableScan --gzip --archive='${CATALOG_DB_DUMP_PATH}' ${RUDI_CATALOG_DB_URI}
+        echo "[$(date -Is)] Catalog DB dump finished (rc=$?)" >&2
     endscript
     postrotate
         rm -f '${CATALOG_DB_RESTORE_MARKER}'

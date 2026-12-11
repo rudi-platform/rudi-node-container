@@ -65,6 +65,7 @@ catalog_run() {
     ls -lah "$CATALOG_PROFILES"
 
     node run-rudinode-catalog.js        \
+        --keep_db_open "true"           \
         --node_env "$env"               \
         --app_env "$env"                \
         --hash "$CATALOG_GIT_REV"       \
