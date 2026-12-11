@@ -68,19 +68,69 @@ echo "Execution time for launching: $(time_spent_s "${TIME_START}")s ${ROOT_DIR}
 echo "At: $(date '+%Y-%m-%d %H:%M:%S %Z')"
 
 allstop() {
-    rudi_force_backup
-    sleep 2
-    for pid in $PIDS; do
-        kill "$pid" 2>/dev/null
+    log_msg "Shutdown requested: stopping apps gracefully..."
+    for pid in ${PIDS}; do
+        kill -TERM "$pid" 2>/dev/null || true
     done
+
+    # Wait up to ~20s for app PIDs to exit
+    local waited=0
+    while [ "$waited" -lt 20 ]; do
+        local alive=0
+        for pid in ${PIDS}; do
+            kill -0 "$pid" 2>/dev/null && alive=1
+        done
+        [ "$alive" -eq 0 ] && break
+        sleep 1
+        waited=$((waited + 1))
+    done
+
+    # Force kill any remaining app PIDs
+    for pid in ${PIDS}; do
+        kill -KILL "$pid" 2>/dev/null || true
+    done
+
+    # Stop logrotate watch if running
+    if [ -n "${RUDI_LOGROTATE_WATCH_PID:-}" ]; then
+        kill -TERM "${RUDI_LOGROTATE_WATCH_PID}" 2>/dev/null || true
+    fi
+
+    # Controlled dumps (Mongo up) if DB is enabled
+    if [ "${ENABLE_DB:-true}" = "true" ]; then
+        log_msg "Running controlled shutdown dumps..."
+
+        if [ "${ENABLE_STORAGE:-true}" = "true" ] && [ -n "${STORAGE_DB_URI:-}" ] && [ -n "${STORAGE_DB_DUMP_PATH:-}" ]; then
+            mkdir -p "$(dirname "${STORAGE_DB_DUMP_PATH}")" || true
+            log_msg "Dumping Storage Mongo to ${STORAGE_DB_DUMP_PATH}"
+            mongodump --uri "${STORAGE_DB_URI}" --archive="${STORAGE_DB_DUMP_PATH}" --gzip || log_msg "WARN: Storage mongodump failed"
+        fi
+        if [ "${ENABLE_CATALOG:-true}" = "true" ] && [ -n "${RUDI_CATALOG_DB_URI:-}" ] && [ -n "${CATALOG_DB_DUMP_PATH:-}" ]; then
+            mkdir -p "$(dirname "${CATALOG_DB_DUMP_PATH}")" || true
+            log_msg "Dumping Catalog Mongo to ${CATALOG_DB_DUMP_PATH}"
+            mongodump --forceTableScan --gzip --archive="${CATALOG_DB_DUMP_PATH}" --uri "${RUDI_CATALOG_DB_URI}" || log_msg "WARN: Catalog mongodump failed"
+        fi
+        if [ "${ENABLE_MANAGER:-true}" = "true" ] && [ -n "${MANAGER_DB_PATH:-}" ] && [ -n "${MANAGER_DUMP_PATH:-}" ]; then
+            mkdir -p "$(dirname "${MANAGER_DUMP_PATH}")" || true
+            log_msg "Dumping Manager SQLite to ${MANAGER_DUMP_PATH}"
+            sqlite3 "${MANAGER_DB_PATH}" ".backup '${MANAGER_DUMP_PATH}'" || log_msg "WARN: Manager sqlite backup failed"
+        fi
+    fi
+
+    # Stop Mongo if it was started by this script (best effort)
+    if [ "${ENABLE_DB:-true}" = "true" ]; then
+        log_msg "Stopping MongoDB..."
+        # Try to stop mongod processes started in this session
+        pkill -TERM mongod 2>/dev/null || true
+        sleep 2
+        pkill -KILL mongod 2>/dev/null || true
+    fi
 }
 
-trap 'rudi_force_backup' USR1 USR2
 trap 'allstop' TERM INT
 
 # Waiting for any process to exit
-for pid in $PIDS; do
-    wait $pid
+for pid in ${PIDS}; do
+    wait "$pid" 2>/dev/null || true
 done
 
 #rm -rf /data/*

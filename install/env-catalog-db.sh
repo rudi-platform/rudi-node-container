@@ -19,8 +19,23 @@ if [ -z "${CATALOG_DB_DIR_EXPLICIT+x}" ]; then
 fi
 CATALOG_DB_DIR=${CATALOG_DB_DIR:-${DB_DIR}/mongo/09}
 CATALOG_DB_DUMP_DIR=${CATALOG_DB_DUMP_DIR:-${MEDIA_DIR}/zone_db}
-# DB_DUMP_PATH is the legacy name, still accepted as a fallback
-CATALOG_DB_DUMP_PATH=${CATALOG_DB_DUMP_PATH:-${DB_DUMP_PATH:-${CATALOG_DB_DUMP_DIR}/db_${DB_PREFIX:-default}.mongo}}
+
+# Catalog Mongo dump target (Mongo9). Respect user choice:
+# - if CATALOG_DB_DUMP_PATH is set, treat it as Mongo9 target (use as-is unless ends with '9'? spec says: if ends with 9 keep as-is).
+# - else if DB_DUMP_PATH is set (legacy Mongo4, explicit), target is DB_DUMP_PATH + '9' (unless DB_DUMP_PATH already ends with '9').
+if [ -n "${CATALOG_DB_DUMP_PATH:-}" ]; then
+    CATALOG_DB_DUMP_TARGET="${CATALOG_DB_DUMP_PATH}"
+elif [ -n "${DB_DUMP_PATH:-}" ]; then
+    case "${DB_DUMP_PATH}" in
+        *9) CATALOG_DB_DUMP_TARGET="${DB_DUMP_PATH}" ;;
+        *)  CATALOG_DB_DUMP_TARGET="${DB_DUMP_PATH}9" ;;
+    esac
+else
+    CATALOG_DB_DUMP_TARGET="${CATALOG_DB_DUMP_DIR}/catalog_db_${DB_PREFIX:-default}.mongo9"
+fi
+CATALOG_DB_DUMP_PATH="${CATALOG_DB_DUMP_TARGET}"
+# Legacy Mongo4 dump path (explicit), if provided by user/prod
+CATALOG_DB_LEGACY_DUMP_PATH="${DB_DUMP_PATH:-}"
 
 
 # Restore sentinel (persistent, explicit): persistent marker for “already restored”
@@ -82,20 +97,12 @@ db_check() {
     test -d "${CATALOG_DB_LOG_DIR}"  || mkdir -p "${CATALOG_DB_LOG_DIR}" || error "Could not create log folder '${CATALOG_DB_LOG_DIR}'"
     test -d "${CATALOG_DB_DUMP_DIR}" || mkdir -p "${CATALOG_DB_DUMP_DIR}" || error "Could not create DB dump folder '${CATALOG_DB_DUMP_DIR}'"
 
-    # Add automatic backup in logrotate
+    # Logrotate: keep rotation hooks only; DB dumps are performed by orchestrated shutdown in startup.sh.
     cat >"${LOG_ROTATE_CONF}.d/rudi-db.conf"  <<EOF
 ${CATALOG_DB_DUMP_PATH} {
     missingok
     nocompress
-    firstaction
-        echo "[$(date -Is)] Catalog DB dump starting: '${CATALOG_DB_DUMP_PATH}'" >&2
-        /usr/bin/mongodump --forceTableScan --gzip --archive='${CATALOG_DB_DUMP_PATH}' ${RUDI_CATALOG_DB_URI}
-        echo "[$(date -Is)] Catalog DB dump finished (rc=$?)" >&2
-    endscript
-    postrotate
-        rm -f '${CATALOG_DB_RESTORE_MARKER}'
-	    cp -p '${CATALOG_DB_DUMP_PATH}'.1 '${CATALOG_DB_DUMP_PATH}'
-    endscript
+    notifempty
 }
 EOF
 }
@@ -125,20 +132,25 @@ db_run() {
     fi
 
     # ---- Determine which dump to restore ----
+    local restore_file=""
 
     # Priority 1: user-provided restore file
-    local restore_file="${CATALOG_DB_DUMP_DIR}/restore_${DB_PREFIX}.mongo"
-    if [ -r "${restore_file}" ]; then
+    local restore_custom="${CATALOG_DB_DUMP_DIR}/restore_${DB_PREFIX}.mongo"
+    if [ -r "${restore_custom}" ]; then
+        restore_file="${restore_custom}"
         log_msg "Using custom restore file: ${restore_file}"
-    # Priority 2: default dump archive
-    elif [ ! -f "${CATALOG_DB_RESTORE_MARKER}" ] && [ -r "${CATALOG_DB_DUMP_PATH}" ]; then
+    # Priority 2: Mongo9 target dump (or CATALOG_DB_DUMP_PATH)
+    elif [ -r "${CATALOG_DB_DUMP_PATH}" ]; then
         restore_file="${CATALOG_DB_DUMP_PATH}"
-        log_msg "Using default dump: '${restore_file}'"
+        log_msg "Using Mongo9 dump: '${restore_file}'"
+    # Priority 3: legacy Mongo4 dump (DB_DUMP_PATH), if different and readable
+    elif [ -n "${CATALOG_DB_LEGACY_DUMP_PATH:-}" ] && [ "${CATALOG_DB_LEGACY_DUMP_PATH}" != "${CATALOG_DB_DUMP_PATH}" ] && [ -r "${CATALOG_DB_LEGACY_DUMP_PATH}" ]; then
+        restore_file="${CATALOG_DB_LEGACY_DUMP_PATH}"
+        log_msg "Using legacy Mongo4 dump (will be dumped to Mongo9 target on shutdown): '${restore_file}'"
     else
-        restore_file=""
         log_msg "No restore needed"
     fi
-    # ---- Perform restore if needed ----
+
     if [ -n "${restore_file}" ]; then
         db_restore "${restore_file}"
     fi

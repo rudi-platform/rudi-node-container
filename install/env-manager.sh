@@ -31,7 +31,7 @@ fi
 MANAGER_DB_DIR=${MANAGER_DB_DIR:-${DB_DIR}/sqlite}
 MANAGER_DB_PATH=${MANAGER_DB_PATH:-${MANAGER_DB_DIR}/rudi_manager.db}
 MANAGER_DUMP_DIR=${MANAGER_DUMP_DIR:-${MEDIA_DIR}/zone_db}
-MANAGER_DUMP_PATH=${MANAGER_DUMP_PATH:-${MANAGER_DUMP_DIR}/${DB_PREFIX}rudi_manager.db}
+MANAGER_DUMP_PATH=${MANAGER_DUMP_PATH:-${MANAGER_DUMP_DIR}/manager_db_${DB_PREFIX}.sqlite}
 
 log_msg Init RUDI Manager variables
 
@@ -54,12 +54,7 @@ manager_check() {
     cat >${LOG_ROTATE_CONF}.d/rudi-manager.conf  <<EOF
 ${MANAGER_DUMP_PATH} {
     missingok
-    firstaction
-        /usr/bin/sqlite3 ${MANAGER_DB_PATH} ".backup '${MANAGER_DUMP_PATH}'"
-    endscript
-    postrotate
-		cp -p '${MANAGER_DUMP_PATH}'.1 '${MANAGER_DUMP_PATH}'
-    endscript
+    notifempty
 }
 EOF
 

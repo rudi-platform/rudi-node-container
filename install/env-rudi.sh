@@ -118,6 +118,8 @@ rudi_check() {
     printf "# Include config files\ninclude ${LOG_ROTATE_CONF}.d\n" >>${LOG_ROTATE_CONF}.conf || error "Could not initialize logrotate"
 }
 
+RUDI_LOGROTATE_WATCH_PID=""
+
 rudi_run() {
     (
         sleep 60
@@ -125,9 +127,11 @@ rudi_run() {
             "/usr/sbin/logrotate --state ${SAFE_DIR}/logrotate.state ${LOG_ROTATE_CONF}.conf" \
             >>${LOG_DIR}/crontab.log || error "Could not launch cron"
     ) &
+    RUDI_LOGROTATE_WATCH_PID="$!"
 }
 
 rudi_force_backup() {
+    # Manual/debug only. Do not rely on this at container shutdown for DB dumps.
     /usr/sbin/logrotate -f --state ${SAFE_DIR}/logrotate.state ${LOG_ROTATE_CONF}.conf
 }
 
