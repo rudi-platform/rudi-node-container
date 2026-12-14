@@ -18,8 +18,8 @@ CATALOG_PROFILES="${CATALOG_PROFILES:-${SAFE_DIR}/rudi-catalog-profiles.ini}"
 #
 # DB configuration
 CATALOG_DB_NAME=${CATALOG_DB_NAME:-${DB_PREFIX}rudi_catalog}
-CATALOG_DB_URI=${CATALOG_DB_URI:-${RUDI_CATALOG_DB_URI}/${CATALOG_DB_NAME}}
-
+CATALOG_DB_URI="${CATALOG_DB_URI:-${RUDI_CATALOG_DB_URI}/${CATALOG_DB_NAME}}"
+# CATALOG_DB_DUMP_PATH is set by env-catalog-db.sh (env/legacy/mongo9 rules); do not override with a directory fallback here.
 # echo "D CATALOG_DB_URI=$CATALOG_DB_URI"
 
 log_msg Init RUDI Catalog variables
@@ -64,15 +64,15 @@ catalog_run() {
     # echo "$CATALOG_PROFILES"
     ls -lah "$CATALOG_PROFILES"
 
-    node run-rudinode-catalog.js        \
-        --keep_db_open "true"           \
-        --node_env "$env"               \
-        --app_env "$env"                \
-        --hash "$CATALOG_GIT_REV"       \
-        --url "$CATALOG_PUBLIC_URL"     \
-        --conf "$CATALOG_CONF"          \
-        --db_uri "$CATALOG_DB_URI"      \
-        --profiles "$CATALOG_PROFILES"  \
-        --portal_conf "$PORTAL_CONF"    ||
-           error "Could not launch app in ${CATALOG_APP_DIR}"
+    exec setsid node run-rudinode-catalog.js                \
+        --db_dump_path "$CATALOG_DB_DUMP_PATH"  \
+        --node_env "$env"                       \
+        --app_env "$env"                        \
+        --hash "$CATALOG_GIT_REV"               \
+        --url "$CATALOG_PUBLIC_URL"             \
+        --conf "$CATALOG_CONF"                  \
+        --db_uri "$CATALOG_DB_URI"              \
+        --profiles "$CATALOG_PROFILES"          \
+        --portal_conf "$PORTAL_CONF"            ||
+            error "Could not launch app in ${CATALOG_APP_DIR}"
 }

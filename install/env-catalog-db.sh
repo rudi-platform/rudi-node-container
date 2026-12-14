@@ -18,7 +18,7 @@ if [ -z "${CATALOG_DB_DIR_EXPLICIT+x}" ]; then
     fi
 fi
 CATALOG_DB_DIR=${CATALOG_DB_DIR:-${DB_DIR}/mongo/09}
-CATALOG_DB_DUMP_DIR=${CATALOG_DB_DUMP_DIR:-${MEDIA_DIR}/zone_db}
+export CATALOG_DB_DUMP_DIR=${CATALOG_DB_DUMP_DIR:-${MEDIA_DIR}/zone_db}
 
 # Catalog Mongo dump target (Mongo9). Respect user choice:
 # - if CATALOG_DB_DUMP_PATH is set, treat it as Mongo9 target (use as-is unless ends with '9'? spec says: if ends with 9 keep as-is).
@@ -114,16 +114,27 @@ db_run() {
     local extraopts=""
     [ "${DB_LISTEN_ALL}" = "true" ] && extraopts="--bind_ip_all"
 
-    # Start MongoDB in background, redirect stdout+stderr to log
-    mongod \
-        --port ${CATALOG_DB_PORT} \
+    # Start MongoDB in its own session so terminal signals (e.g. Ctrl-C/SIGINT
+    # sent to the whole foreground process group) do not reach mongod directly.
+    # It must stay alive while the apps dump their DBs on shutdown.
+    local mongod_pidfile="${CATALOG_DB_LOG_DIR}/mongod.pid"
+    rm -f "${mongod_pidfile}"
+    setsid sh -c 'echo $$ > "$1"; shift; exec mongod "$@"' sh "${mongod_pidfile}" \
+        --port "${CATALOG_DB_PORT}" \
         --dbpath "${CATALOG_DB_DIR}" \
         ${extraopts} \
         >>"${CATALOG_DB_LOG_DIR}/mongo-$(now_s_str).log" 2>&1 &
 
-    # Save PID for later stop
-    PIDS="${PIDS:-} $!"
-    log_msg "MongoDB started with PID $!"
+    # Wait for the pidfile to be written, then save the real mongod PID
+    local pid_wait=0
+    while [ ! -s "${mongod_pidfile}" ] && [ "${pid_wait}" -lt 20 ]; do
+        sleep 0.1
+        pid_wait=$((pid_wait + 1))
+    done
+    [ -s "${mongod_pidfile}" ] || error "Could not read MongoDB pidfile: ${mongod_pidfile}"
+    MONGO_PID=$(cat "${mongod_pidfile}")
+    PIDS="${PIDS:-} ${MONGO_PID}"
+    log_msg "MongoDB started with PID ${MONGO_PID} (isolated session)"
 
     # Wait for MongoDB to be ready
     if ! db_wait; then

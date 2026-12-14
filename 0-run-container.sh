@@ -62,6 +62,7 @@ db_flag=""
 log_msg "Launching the RUDI node"
 
 podman run --rm \
+    --stop-timeout 90 \
     --name "$CNTNR_NAME" \
     --volume "${INSTALL_DIR}/data:/data" \
     --publish 3030:3030 \

@@ -67,17 +67,34 @@ log_msg "Modules launched"
 echo "Execution time for launching: $(time_spent_s "${TIME_START}")s ${ROOT_DIR}"
 echo "At: $(date '+%Y-%m-%d %H:%M:%S %Z')"
 
+# Grace period given to the apps to flush their DB dumps before being killed.
+# Must stay below the container runtime stop timeout (podman --stop-timeout /
+# compose stop_grace_period), otherwise the runtime SIGKILLs PID 1 mid-dump.
+SHUTDOWN_TIMEOUT=${SHUTDOWN_TIMEOUT:-60}
+
 allstop() {
-    log_msg "Shutdown requested: stopping apps gracefully..."
+    log_msg "Shutdown requested (dumps handled by apps on signal)..."
+
+    # Stop logrotate watch if running (non-critical)
+    if [ -n "${RUDI_LOGROTATE_WATCH_PID:-}" ]; then
+        kill -TERM "${RUDI_LOGROTATE_WATCH_PID}" 2>/dev/null || true
+    fi
+
+    log_msg "Stopping apps gracefully..."
     for pid in ${PIDS}; do
+        if [ -n "${MONGO_PID:-}" ] && [ "$pid" = "${MONGO_PID}" ]; then
+            continue
+        fi
         kill -TERM "$pid" 2>/dev/null || true
     done
 
-    # Wait up to ~20s for app PIDs to exit
     local waited=0
-    while [ "$waited" -lt 20 ]; do
+    while [ "$waited" -lt "${SHUTDOWN_TIMEOUT}" ]; do
         local alive=0
         for pid in ${PIDS}; do
+            if [ -n "${MONGO_PID:-}" ] && [ "$pid" = "${MONGO_PID}" ]; then
+                continue
+            fi
             kill -0 "$pid" 2>/dev/null && alive=1
         done
         [ "$alive" -eq 0 ] && break
@@ -85,44 +102,36 @@ allstop() {
         waited=$((waited + 1))
     done
 
-    # Force kill any remaining app PIDs
+    local forced=0
     for pid in ${PIDS}; do
-        kill -KILL "$pid" 2>/dev/null || true
+        if [ -n "${MONGO_PID:-}" ] && [ "$pid" = "${MONGO_PID}" ]; then
+            continue
+        fi
+        if kill -0 "$pid" 2>/dev/null; then
+            log_msg "WARN: app PID ${pid} still alive after ${SHUTDOWN_TIMEOUT}s, forcing kill (its DB dump may be incomplete)"
+            kill -KILL "$pid" 2>/dev/null || true
+            forced=1
+        fi
     done
+    [ "$forced" -eq 1 ] && log_msg "WARN: some apps were force-killed. Increase SHUTDOWN_TIMEOUT and the runtime stop timeout if dumps are large."
 
-    # Stop logrotate watch if running
-    if [ -n "${RUDI_LOGROTATE_WATCH_PID:-}" ]; then
-        kill -TERM "${RUDI_LOGROTATE_WATCH_PID}" 2>/dev/null || true
-    fi
+    # Apps have exited (and dumped their DBs): now stop MongoDB gracefully.
+    if [ "${ENABLE_DB:-true}" = "true" ] && [ -n "${MONGO_PID:-}" ]; then
+        log_msg "Stopping MongoDB (PID ${MONGO_PID}) after apps shutdown..."
+        kill -TERM "${MONGO_PID}" 2>/dev/null || true
 
-    # Controlled dumps (Mongo up) if DB is enabled
-    if [ "${ENABLE_DB:-true}" = "true" ]; then
-        log_msg "Running controlled shutdown dumps..."
+        local mongo_waited=0
+        while [ "${mongo_waited}" -lt 20 ] && kill -0 "${MONGO_PID}" 2>/dev/null; do
+            sleep 1
+            mongo_waited=$((mongo_waited + 1))
+        done
 
-        if [ "${ENABLE_STORAGE:-true}" = "true" ] && [ -n "${STORAGE_DB_URI:-}" ] && [ -n "${STORAGE_DB_DUMP_PATH:-}" ]; then
-            mkdir -p "$(dirname "${STORAGE_DB_DUMP_PATH}")" || true
-            log_msg "Dumping Storage Mongo to ${STORAGE_DB_DUMP_PATH}"
-            mongodump --uri "${STORAGE_DB_URI}" --archive="${STORAGE_DB_DUMP_PATH}" --gzip || log_msg "WARN: Storage mongodump failed"
+        if kill -0 "${MONGO_PID}" 2>/dev/null; then
+            log_msg "WARN: MongoDB PID ${MONGO_PID} still alive, forcing kill"
+            kill -KILL "${MONGO_PID}" 2>/dev/null || true
+        else
+            log_msg "MongoDB stopped cleanly."
         fi
-        if [ "${ENABLE_CATALOG:-true}" = "true" ] && [ -n "${RUDI_CATALOG_DB_URI:-}" ] && [ -n "${CATALOG_DB_DUMP_PATH:-}" ]; then
-            mkdir -p "$(dirname "${CATALOG_DB_DUMP_PATH}")" || true
-            log_msg "Dumping Catalog Mongo to ${CATALOG_DB_DUMP_PATH}"
-            mongodump --forceTableScan --gzip --archive="${CATALOG_DB_DUMP_PATH}" --uri "${RUDI_CATALOG_DB_URI}" || log_msg "WARN: Catalog mongodump failed"
-        fi
-        if [ "${ENABLE_MANAGER:-true}" = "true" ] && [ -n "${MANAGER_DB_PATH:-}" ] && [ -n "${MANAGER_DUMP_PATH:-}" ]; then
-            mkdir -p "$(dirname "${MANAGER_DUMP_PATH}")" || true
-            log_msg "Dumping Manager SQLite to ${MANAGER_DUMP_PATH}"
-            sqlite3 "${MANAGER_DB_PATH}" ".backup '${MANAGER_DUMP_PATH}'" || log_msg "WARN: Manager sqlite backup failed"
-        fi
-    fi
-
-    # Stop Mongo if it was started by this script (best effort)
-    if [ "${ENABLE_DB:-true}" = "true" ]; then
-        log_msg "Stopping MongoDB..."
-        # Try to stop mongod processes started in this session
-        pkill -TERM mongod 2>/dev/null || true
-        sleep 2
-        pkill -KILL mongod 2>/dev/null || true
     fi
 }
 

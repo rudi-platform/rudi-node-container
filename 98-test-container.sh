@@ -60,6 +60,7 @@ fi
 log_msg "Launching the RUDI node"
 
 podman run --rm -it \
+    --stop-timeout 90 \
     --name "$CNTNR_NAME" \
     --volume ./data:/data \
     --publish 3030:3030 \

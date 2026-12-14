@@ -40,7 +40,7 @@ LOCAL_IMG_NAME="${LOCAL_IMG_NAME:-$IMG_NAME}"
 CNTNR_NAME="${CNTNR_NAME:-$LOCAL_IMG_NAME}"
 
 log_msg "Stopping the running instance in case it hadn't been stopped"
-podman stop "$CNTNR_NAME" 2>/dev/null
+podman stop --time 90 "$CNTNR_NAME" 2>/dev/null
 podman rm "$CNTNR_NAME" 2>/dev/null
 
 # This is the install folder, you can set your own
@@ -80,6 +80,7 @@ RUDINODE_IMG="${IMG_NAME}:${VERSION}-linux-arm64"
 log_msg "Launching the RUDI node ${RUDINODE_IMG} in dir ${INSTALL_DIR}"
 
 podman run --rm -it \
+    --stop-timeout 90 \
     --name "$CNTNR_NAME" \
     --volume "$INSTALL_DIR/data:/data" \
     --volume "$INSTALL_DIR/data/db:/data/db" \

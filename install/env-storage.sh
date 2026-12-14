@@ -5,8 +5,6 @@ source ${ROOT_DIR}/env-rudi.sh
 
 #
 # URL
-STORAGE_PORT=${STORAGE_PORT:-$((${NODE_BASE_PORT}+1))}
-STORAGE_PUBLIC_URL=${STORAGE_PUBLIC_URL:-${NODE_PUBLIC_URL}:${STORAGE_PORT}}
 STORAGE_APP_DIR=${STORAGE_APP_DIR:-${APP_DIR}/rudi-storage}
 
 #
@@ -49,9 +47,10 @@ storage_run() {
     # Starting RUDI node Storage
     log_msg "Launching RUDI node module: Storage"
     cd "${STORAGE_APP_DIR}" || error "Storage application directory not found"
-    node run-rudinode-storage.js     \
-     --keep_db_open "true"           \
-	 --hash "$STORAGE_GIT_REV"       \
-	 --url  "$STORAGE_PUBLIC_URL"    \
-	 --conf "$STORAGE_CONF"          || error "Could not launch app in ${STORAGE_APP_DIR}"
+    exec setsid node run-rudinode-storage.js            \
+     --db_dump_path "$STORAGE_DB_DUMP_PATH" \
+	 --hash "$STORAGE_GIT_REV"              \
+	 --url  "$STORAGE_PUBLIC_URL"           \
+	 --conf "$STORAGE_CONF"                 ||
+        error "Could not launch app in ${STORAGE_APP_DIR}"
 }

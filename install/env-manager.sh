@@ -8,7 +8,6 @@ TAG=${TAG:-RUDI-node-$VERSION}
 
 #
 # URL
-MANAGER_PUBLIC_URL=${MANAGER_PUBLIC_URL:-${NODE_PUBLIC_URL}:${MANAGER_PORT}} # TODO !!!!
 MANAGER_APP_DIR=${MANAGER_APP_DIR:-${APP_DIR}/rudi-manager}
 MANAGER_PUBKEY_DIR=${MANAGER_PUBKEY_DIR:-""}
 
@@ -75,12 +74,14 @@ manager_run() {
     cd "${MANAGER_APP_DIR}" || error "Manager application directory not found"
 
     touch ${MANAGER_DUMP_PATH}
-    node run-rudinode-manager.js \
-        ${su_flag} \
-        --tag "$TAG" \
-        --node_env "$env" \
-        --hash "$MANAGER_GIT_REV" \
-        --url "$MANAGER_PUBLIC_URL" \
-        --conf "$MANAGER_CONF" \
-        --db "$MANAGER_DB_PATH" || error "Could not launch app in ${MANAGER_APP_DIR}"
+    exec setsid node run-rudinode-manager.js                \
+        ${su_flag}                              \
+        --tag "$TAG"                            \
+        --node_env "$env"                       \
+        --db_dump_path "$MANAGER_DB_DUMP_PATH"  \
+        --hash "$MANAGER_GIT_REV"               \
+        --url "$MANAGER_PUBLIC_URL"             \
+        --conf "$MANAGER_CONF"                  \
+        --db "$MANAGER_DB_PATH"                 ||
+            error "Could not launch app in ${MANAGER_APP_DIR}"
 }

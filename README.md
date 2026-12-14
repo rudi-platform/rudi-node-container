@@ -158,8 +158,13 @@ _Note: in the following commands, the `"${VAR:-something}` means use the variabl
 
 ```sh
 echo "Stopping the '${CNTNR_NAME:-rudinode}' container"
-podman stop "${CNTNR_NAME:-rudinode}"
+podman stop --time 90 "${CNTNR_NAME:-rudinode}"
 ```
+
+On stop, `startup.sh` asks Catalog/Storage to dump their MongoDB databases, waits
+for them to finish, and only then stops `mongod`. Keep the runtime stop timeout
+(`podman --stop-timeout` / compose `stop_grace_period`) above the in-container
+`SHUTDOWN_TIMEOUT` (default 60s), otherwise the container is SIGKILLed mid-dump.
 
 ## 1F. Second run
 

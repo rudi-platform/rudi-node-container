@@ -72,6 +72,7 @@ RUDINODE_IMG="${IMG_NAME}:${VERSION}-linux-arm64"
 log_msg "Launching the RUDI node ${RUDINODE_IMG} in dir ${INSTALL_DIR}"
 pwd
 podman run --rm -it \
+    --stop-timeout 90 \
     --name "$CNTNR_NAME" \
     --volume "$INSTALL_DIR/data:/data" \
     --publish 3030:3030 \
