@@ -2,6 +2,17 @@
 # Global configuration
 set -o nounset
 
+# Helper: append :PORT only when PORT is non-empty
+url_with_optional_port() {
+  local base="$1"
+  local port="${2:-}"
+  if [ -n "${port}" ]; then
+    printf '%s:%s' "${base}" "${port}"
+  else
+    printf '%s' "${base}"
+  fi
+}
+
 #
 # Global RUDI Config
 NODE_PUBLIC_URL="${NODE_PUBLIC_URL:-http://localhost}"
@@ -16,14 +27,15 @@ PORTAL_INITIAL_DELAY=${PORTAL_INITIAL_DELAY:-500}
 DB_PREFIX=${DB_PREFIX:-}
 NODE_BASE_PORT=${NODE_BASE_PORT:-3030}
 CATALOG_DB_PORT=${CATALOG_DB_PORT:-27017}
-RUDI_CATALOG_DB_URI=${RUDI_CATALOG_DB_URI:-mongodb://127.0.0.1:${CATALOG_DB_PORT}}
+
+MONGODB_URI=${MONGODB_URI:-"${MONGODB:-mongodb://127.0.0.1:${CATALOG_DB_PORT}}"}
 
 # Data/layout migration (container): RUDI_MIGRATION_AUTO true/false; if unset fallback to CATALOG_MIGRATION_ACTIVE
-RUDI_MIGRATION_AUTO=${RUDI_MIGRATION_AUTO:-}
+# TODO: change this for no-migration containers
+RUDI_MIGRATION_AUTO=${RUDI_MIGRATION_AUTO:-true} # 2.9.0mig only
 # Activate migration (catalog schema and fallback for data layout if RUDI_MIGRATION_AUTO unset): true | false
-# CATALOG_MIGRATION_ACTIVE=${CATALOG_MIGRATION_ACTIVE:-true}
+CATALOG_MIGRATION_ACTIVE=${CATALOG_MIGRATION_ACTIVE:-true}
 # !! TODO remove this line and uncomment the line above
-CATALOG_MIGRATION_ACTIVE=true # 2.9.0mig only
 CONTACT_SUPPORT=${CONTACT_SUPPORT:-community@rudi-univ-rennes1.fr}
 
 #
@@ -39,17 +51,6 @@ ENV=${ENV:-production}
 CATALOG_PORT=${CATALOG_PORT:-$((${NODE_BASE_PORT} + 0))}
 STORAGE_PORT=${STORAGE_PORT:-$((${NODE_BASE_PORT} + 1))}
 MANAGER_PORT=${MANAGER_PORT:-$((${NODE_BASE_PORT} + 2))}
-
-# Helper: append :PORT only when PORT is non-empty
-url_with_optional_port() {
-  local base="$1"
-  local port="${2:-}"
-  if [ -n "${port}" ]; then
-    printf '%s:%s' "${base}" "${port}"
-  else
-    printf '%s' "${base}"
-  fi
-}
 
 # Module URLs
 CATALOG_LOCAL_URL="${CATALOG_LOCAL_URL:-$(url_with_optional_port "${LOCAL_URL}" "${CATALOG_PORT}")}"
@@ -79,7 +80,7 @@ BACKUP_DIR="${BACKUP_DIR:-/data/backups}"
 # Extra
 DB_WAIT_MAX=${DB_WAIT_MAX:-60}
 LOG_ROTATE_CONF=${LOG_ROTATE_CONF:-${INI_DIR}/log_rotate}
-GLOBAL_VARS="APP_DIR INI_DIR SAFE_DIR MEDIA_DIR LOG_DIR BACKUP_DIR RUDI_CATALOG_DB_URI DB_PREFIX PUBKEY_DIR "
+GLOBAL_VARS="APP_DIR INI_DIR SAFE_DIR MEDIA_DIR LOG_DIR BACKUP_DIR MONGODB_URI DB_PREFIX PUBKEY_DIR "
 GLOBAL_VARS="${GLOBAL_VARS} PORTAL_URL PORTAL_USER PORTAL_PASS PORTAL_REQ_TIMEOUT PORTAL_MAX_RETRIES PORTAL_INITIAL_DELAY"
 GLOBAL_VARS="${GLOBAL_VARS} LOCAL_INTERFACE LOCAL_URL TRUSTED_DOMAINS"
 GLOBAL_VARS="${GLOBAL_VARS} CATALOG_PORT CATALOG_LOCAL_URL CATALOG_PREFIX CATALOG_PUBLIC_URL CATALOG_MIGRATION_ACTIVE RUDI_MIGRATION_AUTO CONTACT_SUPPORT"

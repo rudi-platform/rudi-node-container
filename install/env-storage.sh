@@ -15,7 +15,7 @@ STORAGE_LOG_DIR="${STORAGE_LOG_DIR:-${LOG_DIR}/rudi_storage/}"
 #
 # DB configuration
 STORAGE_DB_NAME=${STORAGE_DB_NAME:-rudi_storage}
-STORAGE_DB_URI="${STORAGE_DB_URI:-${RUDI_CATALOG_DB_URI}/${STORAGE_DB_NAME}}"
+STORAGE_DB_URI="${STORAGE_DB_URI:-${MONGODB_URI}/${STORAGE_DB_NAME}}"
 # Dedicated dump path for Storage Mongo (explicit, per-app). No migration from legacy assumed.
 STORAGE_DB_DUMP_DIR=${STORAGE_DB_DUMP_DIR:-${MEDIA_DIR}/zone_db}
 if [ -n "${STORAGE_DB_DUMP_PATH:-}" ]; then

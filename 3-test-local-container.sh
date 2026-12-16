@@ -63,7 +63,7 @@ NODE_PUBLIC_URL="http://localhost"
 db_flag=""
 publish_db="--publish 27017:27017"
 [ -z ${EXT_CATALOG_DB_URL+x} ] || {
-    db_flag="-e RUDI_CATALOG_DB_URI=${EXT_CATALOG_DB_URL} -e ENABLE_DB=false"
+    db_flag="-e MONGODB_URI=${EXT_CATALOG_DB_URL} -e ENABLE_DB=false"
     publish_db=""
 }
 # log_msg "DB flag:" $db_flag

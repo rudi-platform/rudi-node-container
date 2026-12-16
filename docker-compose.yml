@@ -57,7 +57,7 @@ services:
     environment:
       DB_PREFIX:
       NODE_PUBLIC_URL: http://localhost
-      RUDI_CATALOG_DB_URI: mongodb://rudi-db:27017
+      MONGODB_URI: mongodb://rudi-db:27017
       ENABLE_DB: "false"
       ENABLE_CATALOG: "true"
       ENABLE_STORAGE: "false"
@@ -80,7 +80,7 @@ services:
     environment:
       DB_PREFIX:
       NODE_PUBLIC_URL: http://localhost
-      RUDI_CATALOG_DB_URI: mongodb://rudi-db:27017
+      MONGODB_URI: mongodb://rudi-db:27017
       ENABLE_DB: "false"
       ENABLE_CATALOG: "false"
       ENABLE_STORAGE: "true"

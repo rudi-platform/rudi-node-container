@@ -83,7 +83,7 @@ podman images
 # B. Running the image
 #    Mount `/data` (remanent). Recommended: create `data/configdb`, `data/db/sqlite`, `data/backups` (migration also creates `data/db/mongo/09` as needed).
 #    Startup may run data/layout migration when enabled; see `doc/2026.12.08 - migration Node 26 + Mongo 9 + DB layout.md`.
-#    For in-container Mongo use the extra mounts shown below; for external Mongo use `ENABLE_DB=false` + `RUDI_CATALOG_DB_URI` and do not mount mongo data dirs.
+#    For in-container Mongo use the extra mounts shown below; for external Mongo use `ENABLE_DB=false` + `MONGODB_URI` and do not mount mongo data dirs.
 
 # Give the running container a name of your choice
 CNTNR_NAME="rudinode"

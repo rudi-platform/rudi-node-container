@@ -42,7 +42,7 @@ resolve_auto_migrate() {
 }
 
 is_local_mongo() {
-    local m="${RUDI_CATALOG_DB_URI:-}"
+    local m="${MONGODB_URI:-}"
     local c="${CATALOG_DB_URI:-}"
     case "${m}" in
         mongodb://localhost*|mongodb://127.0.0.1*) return 0 ;;
@@ -141,7 +141,7 @@ if is_local_mongo; then
         fi
     fi
 else
-    log_msg "Mongo is not local (RUDI_CATALOG_DB_URI/CATALOG_DB_URI); skip mongo layout migration."
+    log_msg "Mongo is not local (MONGODB_URI/CATALOG_DB_URI); skip mongo layout migration."
 fi
 
 # Detect sqlite needs

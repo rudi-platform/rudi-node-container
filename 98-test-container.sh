@@ -49,10 +49,10 @@ mkdir -p "$INSTALL_DIR/data/backups" "$INSTALL_DIR/data/db/sqlite" && cd "$INSTA
 NODE_PUBLIC_URL="http://localhost"
 
 EXT_CATALOG_DB_URL="mongodb://host.containers.internal:27017"
-# External DB: set RUDI_CATALOG_DB_URI and ENABLE_DB=false (no in-container mongo). In-container: use ./data:/data and migration sets CATALOG_DB_DIR=/data/db/mongo/09.
+# External DB: set MONGODB_URI and ENABLE_DB=false (no in-container mongo). In-container: use ./data:/data and migration sets CATALOG_DB_DIR=/data/db/mongo/09.
 db_flag=""
 if [ -n "${EXT_CATALOG_DB_URL+x}" ]; then
-    db_flag="-e RUDI_CATALOG_DB_URI=${EXT_CATALOG_DB_URL} -e ENABLE_DB=false"
+    db_flag="-e MONGODB_URI=${EXT_CATALOG_DB_URL} -e ENABLE_DB=false"
 else
     mkdir -p "$INSTALL_DIR/data/backups"
 fi

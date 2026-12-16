@@ -57,7 +57,7 @@ SU="cnVkaW5vZGUgYWRtaW46R3dvRDFiTmt5N1F1ZjNrbG1NZVk3NUhnVFdtUDZsZFpzU0ZJLWJDY1NM
 # EXT_CATALOG_DB_URL="mongodb://host.containers.internal:27017"
 
 db_flag=""
-[ -z ${EXT_CATALOG_DB_URL+x} ] || db_flag="-e RUDI_CATALOG_DB_URI=${EXT_CATALOG_DB_URL}"
+[ -z ${EXT_CATALOG_DB_URL+x} ] || db_flag="-e MONGODB_URI=${EXT_CATALOG_DB_URL}"
 
 log_msg "Launching the RUDI node"
 

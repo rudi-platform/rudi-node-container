@@ -18,7 +18,7 @@ CATALOG_PROFILES="${CATALOG_PROFILES:-${SAFE_DIR}/rudi-catalog-profiles.ini}"
 #
 # DB configuration
 CATALOG_DB_NAME=${CATALOG_DB_NAME:-${DB_PREFIX}rudi_catalog}
-CATALOG_DB_URI="${CATALOG_DB_URI:-${RUDI_CATALOG_DB_URI}/${CATALOG_DB_NAME}}"
+CATALOG_DB_URI="${CATALOG_DB_URI:-${MONGODB_URI}/${CATALOG_DB_NAME}}"
 # CATALOG_DB_DUMP_PATH is set by env-catalog-db.sh (env/legacy/mongo9 rules); do not override with a directory fallback here.
 # echo "D CATALOG_DB_URI=$CATALOG_DB_URI"
 
