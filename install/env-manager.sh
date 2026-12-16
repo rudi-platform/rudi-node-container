@@ -78,7 +78,7 @@ manager_run() {
         ${su_flag}                              \
         --tag "$TAG"                            \
         --node_env "$env"                       \
-        --db_dump_path "$MANAGER_DB_DUMP_PATH"  \
+        --db_dump_path "$MANAGER_DUMP_PATH"  \
         --hash "$MANAGER_GIT_REV"               \
         --url "$MANAGER_PUBLIC_URL"             \
         --conf "$MANAGER_CONF"                  \
