@@ -110,7 +110,7 @@ export last_modified
 #----- SSH -----------------------------------------------------------------------------------------
 genssh() {
 	if [[ $# -lt 2 ]]; then out="./$1"; else out="$2/$1"; fi
-	ssh-keygen -t ed25519 -C "$1" -q -N '' -f "$out"
+	ssh-keygen -t rsa -b 4096 -C "$1" -q -N '' -f "$out"
 	chmod 400 "$out*"
 }
 export genssh

@@ -94,7 +94,7 @@ assert_key() {
     local kfile=${SAFE_DIR}/${keyname}
     test -d ${SAFE_DIR} || mkdir -p ${SAFE_DIR}
     test -d ${SAFE_DIR} || error "Could not find ${SAFE_DIR}"
-    test -e ${kfile} || ssh-keygen -t ed25519 -C "$keyname" -q -N '' -f "${kfile}" || error "Could not generate key $keyname"
+    test -e ${kfile} || ssh-keygen -t rsa -b 4096 -C "$keyname" -q -N '' -f "${kfile}" || error "Could not generate key $keyname"
     chown $user:$group ${kfile}
     chmod 400 ${kfile}
     chmod 440 ${kfile}.pub
