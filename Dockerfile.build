@@ -1,5 +1,5 @@
 # - Building -------------------------------------------------------------------
-FROM node:22-alpine AS NodeBuilder
+FROM node:26.15-bookworm-slim AS NodeBuilder
 
 # ------------------------------------------------------------------------------
     # derived from BuildKit's TARGETPLATFORM
@@ -28,7 +28,7 @@ ENV NODE_ENV=production
 
 WORKDIR "$WK_DIR"
 
-RUN apk update && apk add --no-cache python3 xz
+RUN apt-get update && apt-get install -y --no-install-recommends python3 xz-utils make g++
 
 COPY ./env/* "$WK_DIR"/
 
@@ -41,18 +41,14 @@ RUN npm config set registry "https://registry.npmjs.org/" && \
     npm i --verbose -g npm@12.2.1                         && \
     npm config set @aqmo.org:registry "https://gitlab.aqmo.org/api/v4/projects/59/packages/npm/"
 
-RUN addgroup -g 5001 rudi         && \
-    addgroup -g 5002 rudicatalog  && \
-    addgroup -g 5003 rudistorage  && \
-    addgroup -g 5005 rudimanager
-
-RUN adduser -D -G rudi        -u 5001 rudiadm       && \
-    adduser -D -G rudicatalog -u 5002 rudicatalog   && \
-    adduser -D -G rudistorage -u 5003 rudistorage   && \
-    adduser -D -G rudimanager -u 5005 rudimanager   && \
-    addgroup rudicatalog rudi                       && \
-    addgroup rudistorage rudi                       && \
-    addgroup rudimanager rudi
+RUN groupadd -g 5001 rudi        && \
+    groupadd -g 5002 rudicatalog && \
+    groupadd -g 5003 rudistorage && \
+    groupadd -g 5005 rudimanager && \
+    useradd -m -u 5001 -g rudi rudiadm                  && \
+    useradd -m -u 5002 -g rudicatalog -G rudi rudicatalog && \
+    useradd -m -u 5003 -g rudistorage -G rudi rudistorage && \
+    useradd -m -u 5005 -g rudimanager -G rudi rudimanager
 
 # ---- Backend dependencies ----
 # Only package files first
@@ -69,9 +65,9 @@ RUN --mount=type=cache,target=/npm-cache,sharing=locked \
     npm ci --verbose --workspaces --prefer-offline=false --omit=dev
 
 # ---- Frontend dependencies ----
-COPY "${SRC_DIR}/rudi-manager/front/package*.json" rudi-manager/front/
+COPY "${SRC_DIR}/rudi-manager/front-angular/package*.json" rudi-manager/front-angular/
 RUN --mount=type=cache,target=/npm-cache,sharing=locked \
-    cd "rudi-manager/front" && \
+    cd "rudi-manager/front-angular" && \
     rm -rf package-lock.json && \
     npm install --verbose --no-audit --no-fund --include=dev
 
@@ -83,12 +79,12 @@ COPY "${SRC_DIR}/rudi-manager" "${WK_DIR}/rudi-manager"
 
 # ---- Front-end build (with npm cache) ----
 RUN --mount=type=cache,target=/npm-cache,sharing=locked \
-    cd "rudi-manager/front" && \
+    cd "rudi-manager/front-angular" && \
     PUBLIC_URL='' NODE_ENV='development' npm run build:prod
 
 RUN rm -rf \
-      "rudi-manager/front/node_modules" \
-      "rudi-manager/front/src" \
+      "rudi-manager/front-angular/node_modules" \
+      "rudi-manager/front-angular/src" \
       $(find . -iname '.docker*' -o -iname '.git*')
 
 
@@ -101,7 +97,7 @@ RUN chmod -R u=rX,g=rX,o= rudi-catalog rudi-storage rudi-manager && \
     chmod -R u=rX,g=rX,o= node_modules *.ini *.json
 
 # ----- Application image ------------------------------------------------------
-FROM alpine:3.20 AS system
+FROM mongo:9-resolute
 # ------------------------------------------------------------------------------
 
 # Version: same single source of truth (./rudinode-version). It is copied into the
@@ -114,30 +110,36 @@ LABEL authors="omartine@irisa.fr,lmaurin@irisa.fr,benjamin.de-zordo@irisa.fr"  \
 
 WORKDIR /app
 
-RUN echo "Europe/Paris" > /etc/timezone
-RUN printf 'https://dl-cdn.alpinelinux.org/alpine/v3.9/main\nhttps://dl-cdn.alpinelinux.org/alpine/v3.9/community\n' >> /etc/apk/repositories && \
-    apk update                                                                                && \
-    apk add mongodb mongodb-tools openssh-keygen logrotate busybox-suid sqlite tzdata  && \
-    apk cache clean                                                                           && \
-    rm -f /var/cache/apk/*
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      mongodb-org-server mongodb-database-tools \
+      bc ca-certificates gzip libatomic1 libstdc++6 logrotate net-tools \
+      openssh-client procps sqlite3 tzdata && \
+    rm -rf /var/lib/apt/lists/* && \
+    echo "Europe/Paris" > /etc/timezone && \
+    ln -snf /usr/share/zoneinfo/Europe/Paris /etc/localtime
+
+ENV GLIBC_TUNABLES=glibc.pthread.rseq=0
 
 # Copy Node.js runtime from builder image
 COPY --from=NodeBuilder /usr/local/bin/node /usr/local/bin/node
 COPY --from=NodeBuilder /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -sf /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
-RUN node --version && npm --version
+RUN node --version && npm --version && \
+    mongod --version > /tmp/mongod-version && \
+    grep '^db version v9\.' /tmp/mongod-version && \
+    mongodump --version && mongorestore --version && \
+    rm /tmp/mongod-version
 
-RUN addgroup --gid 5001 rudi         && \
-    addgroup --gid 5002 rudicatalog  && \
-    addgroup --gid 5003 rudistorage  && \
-    addgroup --gid 5005 rudimanager
-
-RUN adduser --disabled-password -G rudi        --uid 5001 rudiadm      && \
-    adduser --disabled-password -G rudicatalog --uid 5002 rudicatalog  && \
-    adduser --disabled-password -G rudistorage --uid 5003 rudistorage  && \
-    adduser --disabled-password -G rudimanager --uid 5005 rudimanager  && \
-    for usr in rudicatalog rudistorage rudimanager; do addgroup "$usr" rudi ; addgroup rudiadm "$usr" ; done
+RUN groupadd -g 5001 rudi        && \
+    groupadd -g 5002 rudicatalog && \
+    groupadd -g 5003 rudistorage && \
+    groupadd -g 5005 rudimanager && \
+    useradd -m -u 5001 -g rudi -G rudicatalog,rudistorage,rudimanager rudiadm && \
+    useradd -m -u 5002 -g rudicatalog -G rudi rudicatalog && \
+    useradd -m -u 5003 -g rudistorage -G rudi rudistorage && \
+    useradd -m -u 5005 -g rudimanager -G rudi rudimanager
 
 WORKDIR /app
 ENV WK_DIR="/app/rudi-node"
